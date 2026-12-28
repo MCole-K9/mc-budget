@@ -27,6 +27,51 @@ This project uses cutting-edge SvelteKit experimental features:
 - **Backend**: PocketBase
 - **Runtime**: Bun
 
+## Self-Hosting with Docker
+
+Ready-made images are published with each release, for Intel/AMD and ARM machines such as a Raspberry Pi. You need [Docker](https://docs.docker.com/get-docker/) with Compose; there is nothing to build.
+
+1. Make a folder and download the Compose file into it:
+
+   ```bash
+   mkdir mc-budget && cd mc-budget
+   curl -O https://raw.githubusercontent.com/MCole-K9/mc-budget/main/docker-compose.yml
+   ```
+
+2. In the same folder, create a file named `.env` with your own values. Keep it private.
+
+   ```env
+   PB_ADMIN_EMAIL=you@example.com
+   PB_ADMIN_PASSWORD=a-long-password-without-a-dollar-sign
+   SECRETS_KEY=paste the output of: openssl rand -base64 32
+   ```
+
+3. Start it:
+
+   ```bash
+   docker compose up -d
+   ```
+
+4. Create the first account at [http://localhost:3000](http://localhost:3000). New accounts need approval, so approve this one yourself: open the database admin at [http://localhost:8090/\_/](http://localhost:8090/_/), sign in with the email and password from `.env`, open your record in `users`, turn on `admin` and `approved`, and save. You can approve everyone else from Settings in the app.
+
+**Using it from other devices:** sign-in works on `localhost` or over HTTPS, so put the app behind an HTTPS reverse proxy and set `ORIGIN` in `.env` to its address, for example `ORIGIN=https://budget.example.com`. Port 8090 is the database admin; don't open it to the internet.
+
+**Receipt pictures:** they load straight from PocketBase, so they only open if `PUBLIC_POCKETBASE_URL` in `.env` is an address that both your browser and the app container can reach ([#3](https://github.com/MCole-K9/mc-budget/issues/3)).
+
+**Updating:** `docker compose pull && docker compose up -d`. Your data stays in the `pb_data` volume; `docker compose down -v` deletes it.
+
+**Staying on one version:** set `MC_BUDGET_VERSION` in `.env`. Both images use it.
+
+| Tag      | What you get                                |
+| -------- | ------------------------------------------- |
+| `latest` | The newest release (default)                |
+| `1`      | The newest 1.x release                      |
+| `1.9`    | The newest 1.9.x release                    |
+| `1.9.0`  | Exactly that release                        |
+| `edge`   | A manual test build, which may be unstable  |
+
+To build from source instead, clone the repository and run `docker compose up -d --build`.
+
 ## Prerequisites
 
 - [Bun](https://bun.sh/) (v1.0+)

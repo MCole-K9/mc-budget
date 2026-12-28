@@ -1,0 +1,147 @@
+name: Images
+
+# Publishes the two images MC Budget needs to GitHub's container registry:
+#   ghcr.io/mcole-k9/mc-budget             the app
+#   ghcr.io/mcole-k9/mc-budget-pocketbase  PocketBase with this app's migrations and hooks
+#
+# - Release (called from release.yml): publishes 1.9.0, 1.9, 1 and latest.
+# - Manual run: publishes edge from the chosen branch.
+# - Pull request: builds and tests only, publishes nothing.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Release tag to publish, e.g. v1.9.0
+        type: string
+        required: true
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .dockerignore
+      - .github/workflows/images.yml
+      - .github/workflows/release.yml
+      - Dockerfile
+      - Dockerfile.pocketbase
+      - bun.lock
+      - docker-compose.yml
+      - package.json
+      - pb_entrypoint.sh
+      - pb_hooks/**
+      - pb_migrations/**
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Start a fresh install
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create throwaway settings
+        run: |
+          {
+            echo "PB_ADMIN_EMAIL=ci@example.com"
+            echo "PB_ADMIN_PASSWORD=$(openssl rand -hex 16)"
+            echo "SECRETS_KEY=$(openssl rand -base64 32)"
+          } > .env
+
+      - name: Build and start
+        run: |
+          docker compose build
+          docker compose up -d --no-build --wait --wait-timeout 120
+
+      - name: Check the app and the database
+        run: |
+          curl -fsS --retry 15 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:3000/auth/login
+          . ./.env
+          token=$(curl -fsS http://localhost:8090/api/collections/_superusers/auth-with-password \
+            --json "{\"identity\":\"$PB_ADMIN_EMAIL\",\"password\":\"$PB_ADMIN_PASSWORD\"}" | jq -r .token)
+          # The default budget presets exist only if every migration ran.
+          presets=$(curl -fsS -H "Authorization: $token" \
+            http://localhost:8090/api/collections/presets/records | jq .totalItems)
+          echo "Presets: $presets"
+          test "$presets" -ge 3
+
+      - name: Check that no settings file is in the images
+        run: |
+          for service in sveltekit pocketbase; do
+            found=$(docker compose exec -T "$service" \
+              find / -xdev -name node_modules -prune -o -name '.env*' -print)
+            if [ -n "$found" ]; then
+              echo "::error::$service image contains $found"
+              exit 1
+            fi
+          done
+
+      - name: Show logs
+        if: failure()
+        run: docker compose logs
+
+  publish:
+    name: ${{ github.event_name == 'pull_request' && 'Build' || 'Publish' }} ${{ matrix.image }}
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - image: mc-budget
+            dockerfile: Dockerfile
+            description: MC Budget, a self-hosted personal budget app
+          - image: mc-budget-pocketbase
+            dockerfile: Dockerfile.pocketbase
+            description: PocketBase database for MC Budget, with its migrations and hooks
+    steps:
+      - uses: actions/checkout@v7
+
+      # Dockerfile.pocketbase runs commands on the target platform, so arm64 needs emulation.
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub's container registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Choose tags and labels
+        id: meta
+        uses: docker/metadata-action@v6
+        env:
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ inputs.version }},enable=${{ inputs.version != '' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.version }},enable=${{ inputs.version != '' }}
+            type=semver,pattern={{major}},value=${{ inputs.version }},enable=${{ inputs.version != '' }}
+            type=raw,value=edge,enable=${{ github.event_name == 'workflow_dispatch' }}
+            type=ref,event=pr
+          labels: |
+            org.opencontainers.image.title=${{ matrix.image }}
+            org.opencontainers.image.description=${{ matrix.description }}
+            org.opencontainers.image.licenses=PolyForm-Noncommercial-1.0.0
+          annotations: |
+            org.opencontainers.image.title=${{ matrix.image }}
+            org.opencontainers.image.description=${{ matrix.description }}
+            org.opencontainers.image.licenses=PolyForm-Noncommercial-1.0.0
+
+      - name: Build, and push unless this is a pull request
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
