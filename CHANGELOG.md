@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/MCole-K9/mc-budget/compare/v1.8.0...v1.9.0) (2026-12-28)
+
+
+### Features
+
+* publish ready-made Docker images with each release ([#26](https://github.com/MCole-K9/mc-budget/issues/26)) ([2d9a671](https://github.com/MCole-K9/mc-budget/commit/2d9a6717d6989eb09c1c913a602943cfb49e46c2))
+
 ## [1.8.0](https://github.com/MCole-K9/mc-budget/compare/v1.7.1...v1.8.0) (2026-11-13)
 
 
