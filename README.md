@@ -66,8 +66,8 @@ Ready-made images are published with each release, for Intel/AMD and ARM machine
 | -------- | ------------------------------------------- |
 | `latest` | The newest release (default)                |
 | `1`      | The newest 1.x release                      |
-| `1.8`    | The newest 1.8.x release                    |
-| `1.8.0`  | Exactly that release                        |
+| `1.9`    | The newest 1.9.x release                    |
+| `1.9.0`  | Exactly that release                        |
 | `edge`   | A manual test build, which may be unstable  |
 
 To build from source instead, clone the repository and run `docker compose up -d --build`.
