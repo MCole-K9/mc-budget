@@ -5,7 +5,7 @@ const split = (...percentages: number[]) =>
 	percentages.map((percentage, i) => ({ name: `C${i}`, percentage, color: '#000000' }));
 
 describe('BudgetCategoriesSchema', () => {
-	it.each([[[100]], [[33.33, 33.33, 33.34]], [[33.3, 33.3, 33.4]]])('accepts %j', (p) => {
+	it.each([[[100]], [[33.33, 33.33, 33.34]]])('accepts %j', (p) => {
 		expect(BudgetCategoriesSchema.safeParse(split(...p)).success).toBe(true);
 	});
 

@@ -41,7 +41,7 @@ export const CreateWalletInputSchema = z.object({
 		.transform((v) => v.toUpperCase()),
 	budget_type: z.enum(['percentage', 'fixed']).default('percentage'),
 	/** The user's local date */
-	opening_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+	opening_date: z.iso.date(),
 	categories: z.array(BudgetCategorySchema).min(1, 'At least one category is required')
 });
 

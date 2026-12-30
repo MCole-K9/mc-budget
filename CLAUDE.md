@@ -273,7 +273,7 @@ migrate(
 
 ### Wallet balances
 
-- Change a transaction and its wallet's balance in one `pb.createBatch()`, using `walletChange()`. PocketBase's `balance+` modifier loses updates under concurrent saves when it is sent outside a batch.
+- Change a transaction and its wallet's balance in one `pb.createBatch()`, using `walletChange()`. PocketBase's `balance+` modifier loses updates under concurrent saves when it is sent outside a batch. If the change depends on a value you read first, pass `ifUnchanged()` so a stale write is rejected.
 
 ### Wallets
 

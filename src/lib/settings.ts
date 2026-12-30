@@ -47,10 +47,9 @@ export const CURRENCIES = [
 	{ value: 'JMD', label: 'JMD - Jamaican Dollar' }
 ] as const;
 
-export type CurrencyCode = (typeof CURRENCIES)[number]['value'];
-
-export function isCurrencyCode(code: string): code is CurrencyCode {
-	return CURRENCIES.some((c) => c.value === code);
+/** Any real currency, not only those in CURRENCIES: older settings may hold another one. */
+export function isCurrencyCode(code: string): boolean {
+	return Intl.supportedValuesOf('currency').includes(code);
 }
 
 export const AI_PROVIDERS = ['anthropic', 'openai', 'google'] as const;

@@ -34,6 +34,7 @@ const wallet: Wallet = {
 
 const emptySummary: WalletSummary = {
 	income: 0,
+	adjustments: 0,
 	transfersIn: 0,
 	transfersOut: 0,
 	spendingByCategory: {},
@@ -123,20 +124,22 @@ describe('getAvailableParts', () => {
 			income: 500,
 			transfersIn: 50,
 			transfersOut: 80,
+			adjustments: -100,
 			spendingByCategory: { food: 300 }
 		};
 		const parts = getAvailableParts(w, summary, october);
 		expect(parts).toEqual([
 			{ label: 'Income', amount: 500 },
 			{ label: 'Transfers', amount: -30 },
-			{ label: 'Carried forward', amount: 530 }
+			{ label: 'Balance resets', amount: -100 },
+			{ label: 'Carried forward', amount: 630 }
 		]);
 		expect(total(parts)).toBe(getEffectiveIncome(w, summary, october));
 	});
 
 	it('counts the starting balance as income and shows resets at all time', () => {
 		const w = { ...wallet, balance: 200, initial_balance: 1000 };
-		expect(getAvailableParts(w, emptySummary, {})).toEqual([
+		expect(getAvailableParts(w, { ...emptySummary, adjustments: -800 }, {})).toEqual([
 			{ label: 'Income', amount: 1000 },
 			{ label: 'Balance resets', amount: -800 }
 		]);
@@ -178,6 +181,7 @@ describe('getBudgetMonths', () => {
 		['part of a month', { startDate: '2025-12-28', endDate: '2025-12-28' }, 1],
 		['three months', { startDate: '2025-12-01', endDate: '2026-02-28' }, 3],
 		['the opening year, from the opening month', { startDate: '2024-01-01', endDate: '2024-12-31' }, 2],
+		['the opening month, before the opening day', { startDate: '2024-11-01', endDate: '2024-11-10' }, 0],
 		['before the wallet opened', { startDate: '2023-01-01', endDate: '2023-12-31' }, 0],
 		['all time, to the end of this month', {}, 16]
 	])('%s', (_, range, months) => {

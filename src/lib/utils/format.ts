@@ -31,5 +31,7 @@ export function roundMoney(amount: number, currency: string): number {
 		currency
 	}).resolvedOptions();
 	const factor = 10 ** maximumFractionDigits;
-	return Math.round(amount * factor) / factor;
+	// toPrecision removes float noise (1.005 * 100 = 100.49999999999999); halves round away from zero
+	const units = Math.round(Number((Math.abs(amount) * factor).toPrecision(15)));
+	return (Math.sign(amount) * units) / factor;
 }

@@ -17,6 +17,8 @@ export type CoverNote = {
 export type WalletSummary = {
 	/** Without transfers */
 	income: number;
+	/** Net of balance resets */
+	adjustments: number;
 	/** Transfers, not counting cover money */
 	transfersIn: number;
 	transfersOut: number;
@@ -84,12 +86,15 @@ export function getAvailableParts(
 	);
 	const income = summary.income + (openedInRange ? wallet.initial_balance : 0);
 	const transfers = summary.transfersIn - summary.transfersOut;
-	const rest = getEffectiveIncome(wallet, summary, range) - income - transfers;
+	// Resets only change what is available when the period holds all of the wallet's money
+	const resets = wallet.carry_forward || openedInRange ? summary.adjustments : 0;
+	const rest = getEffectiveIncome(wallet, summary, range) - income - transfers - resets;
 	return [
 		{ label: 'Income', amount: income },
 		{ label: 'Transfers', amount: transfers },
-		// With nothing before the period, only balance resets are left
-		{ label: openedInRange ? 'Balance resets' : 'Carried forward', amount: rest }
+		{ label: 'Balance resets', amount: resets },
+		// Nothing comes before the opening date, except cover money left by a deleted wallet
+		{ label: openedInRange ? 'Other' : 'Carried forward', amount: rest }
 	].filter((part) => Math.abs(part.amount) >= OVERAGE_EPSILON);
 }
 
@@ -103,7 +108,9 @@ export function getBudgetMonths(
 	range: DateRange,
 	today = todayYmd()
 ): number {
-	const openingMonth = getOpeningDate(wallet, summary.firstTransactionDate).slice(0, 8) + '01';
+	const opened = getOpeningDate(wallet, summary.firstTransactionDate);
+	if (range.endDate && range.endDate < opened) return 0;
+	const openingMonth = opened.slice(0, 8) + '01';
 	const start = range.startDate && range.startDate > openingMonth ? range.startDate : openingMonth;
 	return countMonths(start, range.endDate ?? endOfMonth(today));
 }
@@ -135,6 +142,6 @@ export function rankExpenses<T extends { amount: number; currency: string }>(
 	expenses: T[],
 	rates: Record<string, number>
 ): T[] {
-	const value = (e: T) => (rates[e.currency] ? e.amount / rates[e.currency] : -1 / e.amount);
-	return [...expenses].sort((a, b) => value(b) - value(a));
+	const converted = (e: T) => (rates[e.currency] ? e.amount / rates[e.currency] : 0);
+	return [...expenses].sort((a, b) => converted(b) - converted(a) || b.amount - a.amount);
 }

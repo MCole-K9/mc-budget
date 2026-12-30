@@ -38,7 +38,7 @@ export const transferBetweenWallets = form(TransferFormSchema, async (input) => 
 		);
 	}
 	const debitAmount = roundMoney(input.amount, sourceWallet.currency);
-	const creditAmount = roundMoney(input.amount * rate, destWallet.currency);
+	const creditAmount = roundMoney(debitAmount * rate, destWallet.currency);
 	if (debitAmount <= 0 || creditAmount <= 0) invalid('Amount is too small to transfer');
 
 	const batch = pb.createBatch();

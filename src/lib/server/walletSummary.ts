@@ -76,6 +76,7 @@ export async function computeWalletSummary(
 	}
 
 	let income = 0;
+	let adjustments = 0;
 	let transfersIn = 0;
 	let transfersOut = 0;
 	let earmarkedIn = 0;
@@ -84,7 +85,10 @@ export async function computeWalletSummary(
 
 	for (const r of records) {
 		const amount = Number(r.amount) || 0;
-		if (r.balance_adjustment) continue;
+		if (r.balance_adjustment) {
+			adjustments += amount;
+			continue;
+		}
 		if (r.transfer_id && coverTransferIds.has(String(r.transfer_id))) {
 			if (amount > 0) earmarkedIn += amount;
 			else earmarkedOut += Math.abs(amount);
@@ -105,6 +109,7 @@ export async function computeWalletSummary(
 
 	return {
 		income,
+		adjustments,
 		transfersIn,
 		transfersOut,
 		spendingByCategory,

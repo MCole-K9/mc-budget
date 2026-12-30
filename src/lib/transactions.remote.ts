@@ -10,12 +10,12 @@ import { rankExpenses } from '$lib/utils/budget';
 import { getFirstRecurrence } from '$lib/utils/dateRange';
 import { fetchRates } from '$lib/server/exchangeRates';
 import { getOpeningBalances } from '$lib/server/openingBalances';
-import { getTotalsAfter, transactionFilter } from '$lib/server/transactionQueries';
+import { getTotalsAfter, ifUnchanged, transactionFilter } from '$lib/server/transactionQueries';
 import { deleteTransfer } from '$lib/server/transfers';
 import { getBaseCurrency } from '$lib/server/userSettings';
 import { getWallet } from '$lib/wallets.remote';
 
-export const getTransactions = query(z.string(), async (walletId) => {
+export const getTransactions = query(z.string().min(1), async (walletId) => {
 	const pb = getPb();
 	const records = await pb.collection('transactions').getFullList({
 		filter: transactionFilter(pb, { walletId }),
@@ -26,7 +26,7 @@ export const getTransactions = query(z.string(), async (walletId) => {
 });
 
 const GetTransactionSummarySchema = z.object({
-	walletId: z.string(),
+	walletId: z.string().min(1),
 	startDate: z.string().optional(),
 	endDate: z.string().optional()
 });
@@ -36,7 +36,7 @@ export const getTransactionSummary = query(GetTransactionSummarySchema, (input) 
 );
 
 const GetTransactionsPagedSchema = z.object({
-	walletId: z.string(),
+	walletId: z.string().min(1),
 	page: z.number().default(1),
 	perPage: z.number().default(15),
 	startDate: z.string().optional(),
@@ -245,7 +245,9 @@ const CreateTransactionFormSchema = z.object({
 	date: z.string().refine((v) => !isNaN(Date.parse(v)), 'Invalid date format'),
 	receipt: z.instanceof(File).optional(),
 	recurring: z.string().optional(),
-	recur_day: z.number().optional()
+	recur_day: z.number().optional(),
+	/** The user's local date */
+	today: z.iso.date()
 });
 
 export const createTransaction = form(CreateTransactionFormSchema, async (input) => {
@@ -299,7 +301,7 @@ export const createTransaction = form(CreateTransactionFormSchema, async (input)
 			amount,
 			recur_day: recurDay,
 			active: true,
-			next_date: getFirstRecurrence(input.date, recurDay)
+			next_date: getFirstRecurrence(input.date, recurDay, new Date(`${input.today}T00:00:00`))
 		});
 	}
 	const [created] = await batch.send({ requestKey: null });
@@ -335,7 +337,9 @@ export const resetWalletBalance = command(ResetWalletBalanceSchema, async ({ wal
 		date,
 		balance_adjustment: true
 	});
-	batch.collection('wallets').update(walletId, walletChange(0, -balance, true));
+	batch
+		.collection('wallets')
+		.update(walletId, walletChange(0, -balance, true), ifUnchanged({ balance: wallet.balance }));
 	const [created] = await batch.send({ requestKey: null });
 	const adjustment = TransactionSchema.parse(created.body);
 
@@ -354,6 +358,9 @@ export const updateTransaction = command(UpdateTransactionInputSchema, async (in
 	}
 	if (existing.balance_adjustment) {
 		throw new Error('Balance adjustments cannot be edited. Delete the adjustment instead.');
+	}
+	if (existing.transfer_id) {
+		throw new Error('Transfers cannot be edited. Delete the transfer instead.');
 	}
 
 	const wallet = WalletSchema.parse(
@@ -377,12 +384,16 @@ export const updateTransaction = command(UpdateTransactionInputSchema, async (in
 	}
 
 	const batch = pb.createBatch();
-	batch.collection('transactions').update(input.id, {
-		category: finalCategory,
-		amount: finalAmount,
-		description: input.description?.trim() || '',
-		date: input.date
-	});
+	batch.collection('transactions').update(
+		input.id,
+		{
+			category: finalCategory,
+			amount: finalAmount,
+			description: input.description?.trim() || '',
+			date: input.date
+		},
+		ifUnchanged({ amount: existing.amount })
+	);
 	batch
 		.collection('wallets')
 		.update(input.walletId, walletChange(existing.amount, finalAmount));
@@ -419,7 +430,7 @@ export const deleteTransaction = command(
 		}
 
 		const batch = pb.createBatch();
-		batch.collection('transactions').delete(id);
+		batch.collection('transactions').delete(id, ifUnchanged({ amount: transaction.amount }));
 		batch
 			.collection('wallets')
 			.update(transaction.wallet, walletChange(transaction.amount, 0, transaction.balance_adjustment));

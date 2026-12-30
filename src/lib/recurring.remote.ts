@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { query, command } from '$app/server';
 import { getPb } from '$lib/server/db';
+import { ifUnchanged } from '$lib/server/transactionQueries';
 import { RecurringScheduleSchema } from '$lib/schemas/budget';
+import { roundMoney } from '$lib/utils/format';
 
 export const getRecurringSchedules = query(async () => {
 	const records = await getPb().collection('recurring_schedules').getFullList({
@@ -35,9 +37,10 @@ export const updateRecurringSchedule = command(
 	}),
 	async (input) => {
 		const pb = getPb();
-		const existing = RecurringScheduleSchema.parse(
-			await pb.collection('recurring_schedules').getOne(input.id, { requestKey: null })
-		);
+		const record = await pb
+			.collection('recurring_schedules')
+			.getOne(input.id, { expand: 'wallet', requestKey: null });
+		const existing = RecurringScheduleSchema.parse(record);
 
 		const patch: Record<string, unknown> = {};
 		if (input.recur_day !== undefined) {
@@ -50,10 +53,17 @@ export const updateRecurringSchedule = command(
 		if (input.active !== undefined) patch.active = input.active;
 		if (input.amount !== undefined) {
 			// Preserve sign (expense stays negative, income stays positive)
-			patch.amount = existing.amount < 0 ? -Math.abs(input.amount) : Math.abs(input.amount);
+			const amount = roundMoney(input.amount, record.expand?.wallet.currency);
+			if (amount === 0) throw new Error('Amount is too small for this currency');
+			patch.amount = existing.amount < 0 ? -amount : amount;
 		}
 
-		await pb.collection('recurring_schedules').update(input.id, patch);
+		// The cron hook may move next_date on at the same time
+		const batch = pb.createBatch();
+		batch
+			.collection('recurring_schedules')
+			.update(input.id, patch, ifUnchanged({ next_date: existing.next_date }));
+		await batch.send({ requestKey: null });
 		getRecurringSchedules().refresh();
 	}
 );

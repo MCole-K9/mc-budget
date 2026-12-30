@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { query, command } from '$app/server';
 import { getPb } from '$lib/server/db';
 import { CreateWalletInputSchema, WalletSchema, TransactionSchema, UpdateWalletPrefsInputSchema } from '$lib/schemas/budget';
-import { getTotalsAfter, transactionFilter } from '$lib/server/transactionQueries';
+import { getTotalsAfter, ifUnchanged, transactionFilter } from '$lib/server/transactionQueries';
+import { roundMoney } from '$lib/utils/format';
 import { validateCategories } from '$lib/validation/budget';
 
 export const getWallets = query(async () => {
@@ -43,19 +44,20 @@ export const createWallet = command(CreateWalletInputSchema, async (input) => {
 	const validation = validateCategories(input.categories, input.budget_type);
 	if (!validation.valid) throw new Error(validation.errors[0]);
 
+	const balance = roundMoney(input.balance, input.currency);
 	const record = await pb.collection('wallets').create({
 		user: user.id,
 		name: input.name.trim(),
-		balance: input.balance,
-		initial_balance: input.balance,
-		total_funded: input.balance,
+		balance,
+		initial_balance: balance,
+		total_funded: balance,
 		currency: input.currency,
 		budget_type: input.budget_type,
 		categories: input.categories,
 		opening_date: input.opening_date,
 		// With a single 100% category the budget is simply the money left in the wallet
 		carry_forward:
-			input.budget_type === 'percentage' && input.categories.some((c) => c.percentage === 100)
+			input.budget_type === 'percentage' && input.categories.length === 1
 	});
 
 	getWallets().refresh();
@@ -136,11 +138,16 @@ export const recalculateBalance = command(z.string(), async (walletId) => {
 		.reduce((sum, t) => sum + t.amount, 0);
 	const newBalance = wallet.initial_balance + transactionSum;
 	const newTotalFunded = wallet.initial_balance + incomeSum;
-	const updated = await pb.collection('wallets').update(walletId, {
-		balance: newBalance,
-		total_funded: newTotalFunded
-	});
+	const batch = pb.createBatch();
+	batch
+		.collection('wallets')
+		.update(
+			walletId,
+			{ balance: newBalance, total_funded: newTotalFunded },
+			ifUnchanged({ balance: wallet.balance })
+		);
+	const [updated] = await batch.send({ requestKey: null });
 	getWallet(walletId).refresh();
 	// getWallets().refresh();
-	return WalletSchema.parse(updated);
+	return WalletSchema.parse(updated.body);
 });

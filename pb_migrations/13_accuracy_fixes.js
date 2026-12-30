@@ -27,10 +27,10 @@ migrate(
 		transactions.fields.getByName('receipt').protected = true;
 		app.save(transactions);
 
-		// A wallet with one 100% category shows the money left in it, not only the month's income
+		// A wallet with a single category shows the money left in it, not only the month's income
 		for (const wallet of app.findRecordsByFilter('wallets', "budget_type != 'fixed'", '', 0, 0)) {
 			const categories = JSON.parse(wallet.getString('categories') || '[]');
-			if (!categories.some((c) => c.percentage === 100)) continue;
+			if (!Array.isArray(categories) || categories.length !== 1) continue;
 			wallet.set('carry_forward', true);
 			app.save(wallet);
 		}
@@ -47,6 +47,6 @@ migrate(
 		const wallets = app.findCollectionByNameOrId('wallets');
 		wallets.fields.removeByName('opening_date');
 		app.save(wallets);
-		// Batch API and carry_forward stay on: their earlier values are not known
+		// Batch settings and carry_forward stay as they are: their earlier values are not known
 	}
 );

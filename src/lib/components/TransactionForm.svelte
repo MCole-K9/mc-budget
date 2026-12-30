@@ -28,7 +28,8 @@
 	let description = $state('');
 	let date = $state(todayLocal);
 	// Follows the transaction's day until the user picks another
-	let recurDay = $derived(Math.min(28, Number(date.slice(8, 10)) || 1));
+	let pickedRecurDay = $state<number | null>(null);
+	const recurDay = $derived(pickedRecurDay ?? Math.min(28, Number(date.slice(8, 10)) || 1));
 	let selectedCategory = $state(untrack(() => wallet.categories[0]?.name ?? ''));
 
 	// Receipt scan state
@@ -105,6 +106,7 @@
 <form {...createTransaction} enctype="multipart/form-data" class="space-y-4">
 	<input type="hidden" name="walletId" value={wallet.id} />
 	<input type="hidden" name="isExpense" value={String(isExpense)} />
+	<input type="hidden" name="today" value={todayLocal} />
 	<input type="hidden" name="recurring" value={String(isRecurring)} />
 
 	{#each createTransaction.fields.allIssues() as issue (issue.message)}
@@ -220,7 +222,7 @@
 					class="select w-20 select-sm"
 					aria-label="Day of month"
 					value={String(recurDay)}
-					onchange={(e) => (recurDay = Number(e.currentTarget.value))}
+					onchange={(e) => (pickedRecurDay = Number(e.currentTarget.value))}
 				>
 					{#each dayOptions as opt (opt.value)}
 						<option value={opt.value}>{opt.label}</option>

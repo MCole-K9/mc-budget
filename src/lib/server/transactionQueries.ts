@@ -38,6 +38,14 @@ export async function getTotalsAfter(
 	return totals;
 }
 
+/**
+ * Request option that makes a write fail if any of these fields has changed since it was read
+ * (see pb_hooks/if_unchanged.js). Only reliable inside a batch, which is one database transaction.
+ */
+export function ifUnchanged(fields: Record<string, string | number>) {
+	return { headers: { 'X-If-Unchanged': JSON.stringify(fields) } };
+}
+
 function endOfDay(ymd: string): string {
 	return `${ymd} 23:59:59.999Z`;
 }

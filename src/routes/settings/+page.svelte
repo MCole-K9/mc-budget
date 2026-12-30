@@ -277,6 +277,9 @@
 			)}
 			<div class="flex items-center gap-2">
 				<select class="select w-64" aria-label="Base currency" bind:value={baseCurrencyInput}>
+					{#if !CURRENCIES.some((c) => c.value === initBase)}
+						<option value={initBase}>{initBase}</option>
+					{/if}
 					{#each CURRENCIES as c (c.value)}
 						<option value={c.value}>{c.label}</option>
 					{/each}
