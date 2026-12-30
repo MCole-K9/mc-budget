@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.1](https://github.com/MCole-K9/mc-budget/compare/v1.9.0...v1.9.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* make balances, budgets and reports match your transactions ([#29](https://github.com/MCole-K9/mc-budget/issues/29)) ([f9890f2](https://github.com/MCole-K9/mc-budget/commit/f9890f28ba24148b647d832cd6d08be1e9f42dc2))
+* tighten the access rules for user accounts ([#30](https://github.com/MCole-K9/mc-budget/issues/30)) ([09803c5](https://github.com/MCole-K9/mc-budget/commit/09803c578d927b3e5bfe9f65abe9486498fc6899))
+
 ## [1.9.0](https://github.com/MCole-K9/mc-budget/compare/v1.8.0...v1.9.0) (2026-12-28)
 
 
