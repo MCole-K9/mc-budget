@@ -49,6 +49,10 @@ export const CURRENCIES = [
 
 export type CurrencyCode = (typeof CURRENCIES)[number]['value'];
 
+export function isCurrencyCode(code: string): code is CurrencyCode {
+	return CURRENCIES.some((c) => c.value === code);
+}
+
 export const AI_PROVIDERS = ['anthropic', 'openai', 'google'] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];
 

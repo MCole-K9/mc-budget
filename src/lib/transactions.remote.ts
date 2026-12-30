@@ -4,13 +4,21 @@ import { invalid } from '@sveltejs/kit';
 import { getPb } from '$lib/server/db';
 import { computeWalletSummary } from '$lib/server/walletSummary';
 import { TransactionSchema, WalletSchema, UpdateTransactionInputSchema } from '$lib/schemas/budget';
-import { computeWalletPatch, computeTransactionDeletePatch } from '$lib/utils/balance';
-import { deleteTransferWithCovers } from '$lib/server/budgetCovers';
+import { roundMoney } from '$lib/utils/format';
+import { balanceAsOf, walletChange } from '$lib/utils/balance';
+import { rankExpenses } from '$lib/utils/budget';
+import { getFirstRecurrence } from '$lib/utils/dateRange';
+import { fetchRates } from '$lib/server/exchangeRates';
+import { getOpeningBalances } from '$lib/server/openingBalances';
+import { getTotalsAfter, transactionFilter } from '$lib/server/transactionQueries';
+import { deleteTransfer } from '$lib/server/transfers';
+import { getBaseCurrency } from '$lib/server/userSettings';
 import { getWallet } from '$lib/wallets.remote';
 
 export const getTransactions = query(z.string(), async (walletId) => {
-	const records = await getPb().collection('transactions').getFullList({
-		filter: `wallet = "${walletId}"`,
+	const pb = getPb();
+	const records = await pb.collection('transactions').getFullList({
+		filter: transactionFilter(pb, { walletId }),
 		sort: '-date,-created',
 		requestKey: null
 	});
@@ -36,12 +44,9 @@ const GetTransactionsPagedSchema = z.object({
 });
 
 export const getTransactionsPaged = query(GetTransactionsPagedSchema, async (input) => {
-	let filter = `wallet = "${input.walletId}"`;
-	if (input.startDate) filter += ` && date >= "${input.startDate}"`;
-	if (input.endDate) filter += ` && date <= "${input.endDate} 23:59:59.999Z"`;
-
-	const result = await getPb().collection('transactions').getList(input.page, input.perPage, {
-		filter,
+	const pb = getPb();
+	const result = await pb.collection('transactions').getList(input.page, input.perPage, {
+		filter: transactionFilter(pb, input),
 		sort: '-date,-created',
 		requestKey: null
 	});
@@ -62,12 +67,9 @@ const GetAllTransactionsPagedSchema = z.object({
 });
 
 export const getAllTransactionsPaged = query(GetAllTransactionsPagedSchema, async (input) => {
-	let filter = '';
-	if (input.startDate) filter += `date >= "${input.startDate}"`;
-	if (input.endDate) filter += (filter ? ' && ' : '') + `date <= "${input.endDate} 23:59:59.999Z"`;
-
-	const result = await getPb().collection('transactions').getList(input.page, input.perPage, {
-		filter: filter || undefined,
+	const pb = getPb();
+	const result = await pb.collection('transactions').getList(input.page, input.perPage, {
+		filter: transactionFilter(pb, input),
 		sort: '-date,-created',
 		expand: 'wallet',
 		requestKey: null
@@ -101,33 +103,21 @@ const GetAllTransactionsSummarySchema = z.object({
 });
 
 export const getAllTransactionsSummary = query(GetAllTransactionsSummarySchema, async (input) => {
-	let filter = '';
-	if (input.startDate) filter += `date >= "${input.startDate}"`;
-	if (input.endDate) filter += (filter ? ' && ' : '') + `date <= "${input.endDate} 23:59:59.999Z"`;
-
-	const records = await getPb().collection('transactions').getFullList({
-		filter: filter || undefined,
+	const pb = getPb();
+	const openings = await getOpeningBalances(pb, input);
+	const records = await pb.collection('transactions').getFullList({
+		filter: transactionFilter(pb, input),
 		// `fields` also filters `expand`, so the wallet fields must be listed explicitly
-		fields:
-			'amount,wallet,transfer_id,balance_adjustment,expand.wallet.currency,expand.wallet.initial_balance,expand.wallet.created',
+		fields: 'amount,transfer_id,balance_adjustment,expand.wallet.currency',
 		expand: 'wallet',
 		requestKey: null
 	});
 
 	const byCurrency: Record<string, { income: number; expense: number }> = {};
-	const seenWallets = new Map<string, { currency: string; initial_balance: number; created: string }>();
 
 	for (const r of records) {
 		const w = r.expand?.['wallet'] as Record<string, unknown> | undefined;
 		const currency = String(w?.currency ?? 'USD');
-		const wid = String(r.wallet);
-		if (!seenWallets.has(wid) && w) {
-			seenWallets.set(wid, {
-				currency,
-				initial_balance: Number(w.initial_balance) || 0,
-				created: String(w.created ?? '').split('T')[0].split(' ')[0]
-			});
-		}
 		if (r.transfer_id || r.balance_adjustment) continue;
 		const amount = Number(r.amount) || 0;
 		if (!byCurrency[currency]) byCurrency[currency] = { income: 0, expense: 0 };
@@ -135,14 +125,9 @@ export const getAllTransactionsSummary = query(GetAllTransactionsSummarySchema, 
 		else byCurrency[currency].expense += Math.abs(amount);
 	}
 
-	for (const [, w] of seenWallets) {
-		if (!w.initial_balance) continue;
-		const inRange = !input.startDate ||
-			(w.created >= input.startDate && w.created <= (input.endDate ?? '9999-12-31'));
-		if (inRange) {
-			if (!byCurrency[w.currency]) byCurrency[w.currency] = { income: 0, expense: 0 };
-			byCurrency[w.currency].income += w.initial_balance;
-		}
+	for (const opening of openings) {
+		byCurrency[opening.currency] ??= { income: 0, expense: 0 };
+		byCurrency[opening.currency].income += opening.amount;
 	}
 
 	return { byCurrency };
@@ -166,13 +151,10 @@ type TopExpense = {
 };
 
 export const getReport = query(GetReportInputSchema, async (input) => {
-	let filter = '';
-	if (input.walletId) filter += `wallet = "${input.walletId}"`;
-	if (input.startDate) filter += (filter ? ' && ' : '') + `date >= "${input.startDate}"`;
-	if (input.endDate) filter += (filter ? ' && ' : '') + `date <= "${input.endDate} 23:59:59.999Z"`;
-
-	const records = await getPb().collection('transactions').getFullList({
-		filter: filter || undefined,
+	const pb = getPb();
+	const openings = await getOpeningBalances(pb, input);
+	const records = await pb.collection('transactions').getFullList({
+		filter: transactionFilter(pb, input),
 		expand: 'wallet',
 		sort: 'date',
 		requestKey: null
@@ -181,7 +163,7 @@ export const getReport = query(GetReportInputSchema, async (input) => {
 	const byCurrency: Record<string, { income: number; expense: number }> = {};
 	const byCategory: Record<string, Record<string, { spent: number; color: string }>> = {};
 	const byMonth: Record<string, Record<string, { income: number; expense: number }>> = {};
-	const topExpenses: TopExpense[] = [];
+	const expenses: TopExpense[] = [];
 
 	for (const r of records) {
 		const isTransfer = !!r.transfer_id;
@@ -215,7 +197,7 @@ export const getReport = query(GetReportInputSchema, async (input) => {
 		}
 
 		if (!isTransfer && !isAdjustment && amount < 0) {
-			topExpenses.push({
+			expenses.push({
 				id: String(r.id),
 				description: String(r.description || ''),
 				category,
@@ -228,34 +210,30 @@ export const getReport = query(GetReportInputSchema, async (input) => {
 		}
 	}
 
-	topExpenses.sort((a, b) => b.amount - a.amount);
-	topExpenses.splice(10);
 
-	// Add initial_balance to income for wallets that fall within the query period
-	const seenWallets = new Map<string, { currency: string; initial_balance: number; created: string }>();
-	for (const r of records) {
-		const wid = String(r.wallet);
-		if (!seenWallets.has(wid)) {
-			const w = r.expand?.['wallet'] as Record<string, unknown> | undefined;
-			if (w) seenWallets.set(wid, {
-				currency: String(w.currency ?? 'USD'),
-				initial_balance: Number(w.initial_balance) || 0,
-				created: String(w.created ?? '').split('T')[0].split(' ')[0]
-			});
-		}
+	// A wallet's starting balance is income on the day it opened
+	for (const { currency, amount, date } of openings) {
+		byCurrency[currency] ??= { income: 0, expense: 0 };
+		byCurrency[currency].income += amount;
+		const month = (byMonth[date.slice(0, 7)] ??= {});
+		month[currency] ??= { income: 0, expense: 0 };
+		month[currency].income += amount;
 	}
-	for (const [, w] of seenWallets) {
-		if (!w.initial_balance) continue;
-		const inRange = !input.startDate ||
-			(w.created >= input.startDate && w.created <= (input.endDate ?? '9999-12-31'));
-		if (inRange) {
-			if (!byCurrency[w.currency]) byCurrency[w.currency] = { income: 0, expense: 0 };
-			byCurrency[w.currency].income += w.initial_balance;
-		}
-	}
+
+	// Amounts in different currencies are only comparable once converted
+	const mixed = new Set(expenses.map((e) => e.currency)).size > 1;
+	const rates = mixed ? await fetchRates(await getBaseCurrency()) : {};
+	const topExpenses = (
+		mixed ? rankExpenses(expenses, rates) : expenses.sort((a, b) => b.amount - a.amount)
+	).slice(0, 10);
 
 	return { byCurrency, byCategory, byMonth, topExpenses };
 });
+
+/** An id in PocketBase's format, to link records created in the same batch. */
+function newRecordId(): string {
+	return crypto.randomUUID().replaceAll('-', '').slice(0, 15);
+}
 
 const CreateTransactionFormSchema = z.object({
 	walletId: z.string().min(1, 'Wallet ID required'),
@@ -293,44 +271,43 @@ export const createTransaction = form(CreateTransactionFormSchema, async (input)
 	const isRecurring = input.recurring === 'true';
 	const recurDay = isRecurring ? Math.min(28, Math.max(1, input.recur_day ?? 1)) : 0;
 
-	const formData = new FormData();
-	formData.append('wallet', input.walletId);
-	formData.append('category', finalCategory);
-	formData.append('amount', String(finalAmount));
-	formData.append('description', input.description?.trim() || '');
-	formData.append('date', input.date);
-	formData.append('recurring', String(isRecurring));
-	formData.append('recur_day', String(recurDay));
+	const amount = roundMoney(finalAmount, wallet.currency);
+	if (amount === 0) invalid('Amount is too small for this currency');
+	const description = input.description?.trim() || '';
+	const scheduleId = isRecurring ? newRecordId() : '';
 
-	if (input.receipt instanceof File && input.receipt.size > 0) {
-		formData.append('receipt', input.receipt);
-	}
-
-	const record = await pb.collection('transactions').create(formData);
-
-	await pb.collection('wallets').update(input.walletId, {
-		balance: wallet.balance + finalAmount,
-		...(finalAmount > 0 && { total_funded: wallet.total_funded + finalAmount })
+	// One database transaction, so the wallet always matches its transactions
+	const batch = pb.createBatch();
+	batch.collection('transactions').create({
+		wallet: input.walletId,
+		category: finalCategory,
+		amount,
+		description,
+		date: input.date,
+		recurring: isRecurring,
+		recur_day: recurDay,
+		recurring_source_id: scheduleId,
+		...(input.receipt && input.receipt.size > 0 && { receipt: input.receipt })
 	});
-
+	batch.collection('wallets').update(input.walletId, walletChange(0, amount));
 	if (isRecurring) {
-		const schedule = await pb.collection('recurring_schedules').create({
+		batch.collection('recurring_schedules').create({
+			id: scheduleId,
 			wallet: input.walletId,
 			category: finalCategory,
-			description: input.description?.trim() || '',
-			amount: finalAmount,
+			description,
+			amount,
 			recur_day: recurDay,
-			active: true
-		}, { requestKey: null });
-		await pb.collection('transactions').update(record.id, {
-			recurring_source_id: schedule.id
-		}, { requestKey: null });
+			active: true,
+			next_date: getFirstRecurrence(input.date, recurDay)
+		});
 	}
+	const [created] = await batch.send({ requestKey: null });
 
 	getTransactions(input.walletId).refresh();
 	getWallet(input.walletId).refresh();
 
-	return TransactionSchema.parse(record);
+	return TransactionSchema.parse(created.body);
 });
 
 const ResetWalletBalanceSchema = z.object({
@@ -344,29 +321,23 @@ export const resetWalletBalance = command(ResetWalletBalanceSchema, async ({ wal
 		await pb.collection('wallets').getOne(walletId, { requestKey: null })
 	);
 
-	if (wallet.balance === 0) return { success: true, adjustment: null };
+	// Transactions dated later still apply after the reset
+	const upcoming = await getTotalsAfter(pb, date, walletId);
+	const balance = balanceAsOf(wallet, upcoming);
+	if (balance === 0) return { success: true, adjustment: null };
 
-	const adjustment = TransactionSchema.parse(
-		await pb.collection('transactions').create({
-			wallet: walletId,
-			category: 'Balance adjustment',
-			amount: -wallet.balance,
-			description: 'Wallet reconciled to zero',
-			date,
-			balance_adjustment: true
-		})
-	);
-
-	try {
-		await pb.collection('wallets').update(walletId, { balance: 0 });
-	} catch (error) {
-		try {
-			await pb.collection('transactions').delete(adjustment.id);
-		} catch {
-			throw new Error('Reset failed and the balance adjustment could not be rolled back.');
-		}
-		throw error;
-	}
+	const batch = pb.createBatch();
+	batch.collection('transactions').create({
+		wallet: walletId,
+		category: 'Balance adjustment',
+		amount: -balance,
+		description: 'Wallet reconciled to zero',
+		date,
+		balance_adjustment: true
+	});
+	batch.collection('wallets').update(walletId, walletChange(0, -balance, true));
+	const [created] = await batch.send({ requestKey: null });
+	const adjustment = TransactionSchema.parse(created.body);
 
 	getTransactions(walletId).refresh();
 	getWallet(walletId).refresh();
@@ -389,7 +360,9 @@ export const updateTransaction = command(UpdateTransactionInputSchema, async (in
 		await pb.collection('wallets').getOne(input.walletId, { requestKey: null })
 	);
 
-	const finalAmount = input.isExpense ? -Math.abs(input.amount) : Math.abs(input.amount);
+	const amount = roundMoney(input.amount, wallet.currency);
+	if (amount === 0) throw new Error('Amount is too small for this currency');
+	const finalAmount = input.isExpense ? -amount : amount;
 	const finalCategory = input.isExpense
 		? input.category
 		: input.incomeSource?.trim() || 'Income';
@@ -403,22 +376,22 @@ export const updateTransaction = command(UpdateTransactionInputSchema, async (in
 		}
 	}
 
-	await pb.collection('transactions').update(input.id, {
+	const batch = pb.createBatch();
+	batch.collection('transactions').update(input.id, {
 		category: finalCategory,
 		amount: finalAmount,
 		description: input.description?.trim() || '',
 		date: input.date
 	});
-
-	const walletPatch = computeWalletPatch(existing.amount, finalAmount, wallet.balance, wallet.total_funded);
-	await pb.collection('wallets').update(input.walletId, walletPatch);
+	batch
+		.collection('wallets')
+		.update(input.walletId, walletChange(existing.amount, finalAmount));
+	const [updated] = await batch.send({ requestKey: null });
 
 	getTransactions(input.walletId).refresh();
 	getWallet(input.walletId).refresh();
 
-	return TransactionSchema.parse(
-		await pb.collection('transactions').getOne(input.id, { requestKey: null })
-	);
+	return TransactionSchema.parse(updated.body);
 });
 
 export const deleteTransaction = command(
@@ -432,14 +405,10 @@ export const deleteTransaction = command(
 			throw new Error('Transaction does not belong to the specified wallet');
 		}
 
-		const wallet = WalletSchema.parse(
-			await pb.collection('wallets').getOne(transaction.wallet, { requestKey: null })
-		);
-
 		// If this is a transfer, also delete and reverse the linked counterpart
 		if (transaction.transfer_id) {
 			// A cover funded by this transfer goes with it: it would have no money behind it
-			const touchedWalletIds = await deleteTransferWithCovers(pb, transaction.transfer_id);
+			const touchedWalletIds = await deleteTransfer(pb, transaction.transfer_id);
 
 			for (const walletIdToRefresh of touchedWalletIds) {
 				getTransactions(walletIdToRefresh).refresh();
@@ -449,16 +418,12 @@ export const deleteTransaction = command(
 			return { success: true };
 		}
 
-		await pb.collection('transactions').delete(id, { requestKey: null });
-		await pb.collection('wallets').update(
-			transaction.wallet,
-			computeTransactionDeletePatch(
-				transaction.amount,
-				wallet.balance,
-				wallet.total_funded,
-				transaction.balance_adjustment
-			)
-		);
+		const batch = pb.createBatch();
+		batch.collection('transactions').delete(id);
+		batch
+			.collection('wallets')
+			.update(transaction.wallet, walletChange(transaction.amount, 0, transaction.balance_adjustment));
+		await batch.send({ requestKey: null });
 
 		getTransactions(transaction.wallet).refresh();
 		getWallet(transaction.wallet).refresh();

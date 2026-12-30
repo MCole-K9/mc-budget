@@ -1,39 +1,38 @@
 import type PocketBase from 'pocketbase';
 import type { CoverNote, WalletSummary } from '$lib/utils/budget';
+import { getFirstTransactionDate } from './openingBalances';
+import { dateFilter, getTotalsAfter, transactionFilter } from './transactionQueries';
 
 /** Income, transfers, category spending and budget covers for one wallet over a date range. */
 export async function computeWalletSummary(
 	pb: PocketBase,
 	input: { walletId: string; startDate?: string; endDate?: string }
 ): Promise<WalletSummary> {
-	const walletFilter = `wallet = "${input.walletId}"`;
-	const endOfDay = `${input.endDate} 23:59:59.999Z`;
-	let dateFilter = '';
-	if (input.startDate) dateFilter += ` && date >= "${input.startDate}"`;
-	if (input.endDate) dateFilter += ` && date <= "${endOfDay}"`;
+	const { walletId, endDate } = input;
+	const coverFilter = [
+		pb.filter('(wallet = {:walletId} || source_wallet = {:walletId})', { walletId }),
+		dateFilter(pb, input)
+	]
+		.filter(Boolean)
+		.join(' && ');
 
-	const [records, laterRecords, coverRecords] = await Promise.all([
+	const [records, totalsAfterEnd, coverRecords, firstTransactionDate] = await Promise.all([
 		pb.collection('transactions').getFullList({
-			filter: walletFilter + dateFilter,
+			filter: transactionFilter(pb, input),
 			fields: 'amount,category,transfer_id,balance_adjustment',
 			requestKey: null
 		}),
 		// Dated after the period: subtracted from the current balance to get the period's closing balance
-		input.endDate
-			? pb.collection('transactions').getFullList({
-					filter: `${walletFilter} && date > "${endOfDay}"`,
-					fields: 'amount',
-					requestKey: null
-				})
-			: Promise.resolve([]),
+		endDate ? getTotalsAfter(pb, endDate, walletId) : null,
 		pb.collection('budget_covers').getFullList({
-			filter: `(${walletFilter} || source_wallet = "${input.walletId}")${dateFilter}`,
+			filter: coverFilter,
 			expand: 'wallet,source_wallet',
 			sort: 'date,created',
 			requestKey: null
-		})
+		}),
+		getFirstTransactionDate(pb, walletId)
 	]);
-	const netAfterEnd = laterRecords.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+	const netAfterEnd = totalsAfterEnd?.[walletId] ?? 0;
 
 	const budgetShiftByCategory: Record<string, number> = {};
 	const shift = (category: string, amount: number) => {
@@ -77,6 +76,7 @@ export async function computeWalletSummary(
 	}
 
 	let income = 0;
+	let transfersIn = 0;
 	let transfersOut = 0;
 	let earmarkedIn = 0;
 	let earmarkedOut = 0;
@@ -91,7 +91,7 @@ export async function computeWalletSummary(
 			continue;
 		}
 		if (r.transfer_id) {
-			if (amount > 0) income += amount;
+			if (amount > 0) transfersIn += amount;
 			else transfersOut += Math.abs(amount);
 			continue;
 		}
@@ -105,12 +105,14 @@ export async function computeWalletSummary(
 
 	return {
 		income,
+		transfersIn,
 		transfersOut,
 		spendingByCategory,
 		netAfterEnd,
 		budgetShiftByCategory,
 		earmarkedIn,
 		earmarkedOut,
-		covers
+		covers,
+		firstTransactionDate
 	};
 }

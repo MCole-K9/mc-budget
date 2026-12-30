@@ -20,7 +20,6 @@
 
 	let isExpense = $state(true);
 	let isRecurring = $state(false);
-	let recurDay = $state(1);
 	let lastResultId = $state(createTransaction.result?.id ?? '');
 	const todayLocal = todayYmd();
 
@@ -28,6 +27,8 @@
 	let amount = $state<number | ''>('');
 	let description = $state('');
 	let date = $state(todayLocal);
+	// Follows the transaction's day until the user picks another
+	let recurDay = $derived(Math.min(28, Number(date.slice(8, 10)) || 1));
 	let selectedCategory = $state(untrack(() => wallet.categories[0]?.name ?? ''));
 
 	// Receipt scan state

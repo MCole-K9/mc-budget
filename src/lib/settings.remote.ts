@@ -1,6 +1,6 @@
 import { query, command } from '$app/server';
 import { z } from 'zod';
-import { AI_PROVIDERS } from '$lib/settings';
+import { AI_PROVIDERS, isCurrencyCode } from '$lib/settings';
 import { getPb, withAdminPb } from '$lib/server/db';
 import { error } from '@sveltejs/kit';
 import {
@@ -12,7 +12,7 @@ import {
 	setPrivateInstance
 } from '$lib/server/settings';
 import {
-	getUserSetting,
+	getBaseCurrency,
 	setUserSetting,
 	deleteUserAiKey,
 	getUserAiKey,
@@ -158,14 +158,14 @@ export const setActiveProvider = command(
 
 export const getFinancialSettings = query(async () => {
 	requireAuth();
-	return { baseCurrency: (await getUserSetting('base_currency')) || 'USD' };
+	return { baseCurrency: await getBaseCurrency() };
 });
 
 export const setBaseCurrency = command(
-	z.string().length(3, 'Must be a 3-letter currency code'),
+	z.string().refine(isCurrencyCode, 'Unknown currency'),
 	async (currency) => {
 		requireAuth();
-		await setUserSetting('base_currency', currency.toUpperCase());
+		await setUserSetting('base_currency', currency);
 		return { success: true };
 	}
 );

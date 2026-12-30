@@ -23,3 +23,13 @@ export function groupByDate<T extends { date: string }>(
 		return acc;
 	}, []);
 }
+
+/** Round to the smallest unit the currency is shown in (e.g. cents, or whole yen). */
+export function roundMoney(amount: number, currency: string): number {
+	const { maximumFractionDigits = 2 } = new Intl.NumberFormat('en-US', {
+		style: 'currency',
+		currency
+	}).resolvedOptions();
+	const factor = 10 ** maximumFractionDigits;
+	return Math.round(amount * factor) / factor;
+}

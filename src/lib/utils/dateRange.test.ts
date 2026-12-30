@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getBudgetPeriodForDate, getPayCycleRange } from './dateRange';
+import { getBudgetPeriodForDate, getFirstRecurrence, getPayCycleRange } from './dateRange';
 
 describe('getPayCycleRange', () => {
 	const now = new Date(2026, 9, 25); // Oct 25, 2026
@@ -57,5 +57,17 @@ describe('getBudgetPeriodForDate', () => {
 		expect(getBudgetPeriodForDate({ ...wallet, default_period: 'all-time' }, '2020-01-05', now)).toEqual({
 			period: 'all-time'
 		});
+	});
+});
+
+describe('getFirstRecurrence', () => {
+	const now = new Date(2026, 11, 30); // Dec 30, 2026
+
+	it.each([
+		['the next month after a transaction this month', '2026-12-30', 28, '2027-01-28'],
+		['the month after a future transaction', '2027-01-01', 1, '2027-02-01'],
+		['this month for an old transaction', '2026-10-10', 10, '2026-12-10']
+	])('is %s', (_, date, day, expected) => {
+		expect(getFirstRecurrence(date, day, now)).toBe(expected);
 	});
 });

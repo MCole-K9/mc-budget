@@ -1,6 +1,6 @@
 import { getPb } from './db';
 import { encryptSecret, readStoredSecret } from './secrets';
-import { aiKeySetting, type AiProvider } from '$lib/settings';
+import { aiKeySetting, isCurrencyCode, type AiProvider, type CurrencyCode } from '$lib/settings';
 
 // Allowlist: only lowercase letters, digits, and underscores.
 function assertSafeKey(key: string): void {
@@ -18,6 +18,12 @@ export async function getUserSetting(key: string): Promise<string> {
 	} catch {
 		return '';
 	}
+}
+
+/** Currency the user's combined totals are shown in. */
+export async function getBaseCurrency(): Promise<CurrencyCode> {
+	const stored = await getUserSetting('base_currency');
+	return isCurrencyCode(stored) ? stored : 'USD';
 }
 
 export async function deleteUserSetting(key: string): Promise<void> {

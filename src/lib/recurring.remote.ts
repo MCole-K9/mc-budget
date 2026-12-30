@@ -29,7 +29,7 @@ export const getRecurringSchedules = query(async () => {
 export const updateRecurringSchedule = command(
 	z.object({
 		id: z.string().min(1),
-		recur_day: z.number().min(1).max(28).optional(),
+		recur_day: z.number().int().min(1).max(28).optional(),
 		amount: z.number().gt(0).optional(),
 		active: z.boolean().optional()
 	}),
@@ -40,7 +40,13 @@ export const updateRecurringSchedule = command(
 		);
 
 		const patch: Record<string, unknown> = {};
-		if (input.recur_day !== undefined) patch.recur_day = input.recur_day;
+		if (input.recur_day !== undefined) {
+			patch.recur_day = input.recur_day;
+			// Same month, new day. Older schedules have no next_date until the cron hook sets it.
+			if (existing.next_date) {
+				patch.next_date = existing.next_date.slice(0, 8) + String(input.recur_day).padStart(2, '0');
+			}
+		}
 		if (input.active !== undefined) patch.active = input.active;
 		if (input.amount !== undefined) {
 			// Preserve sign (expense stays negative, income stays positive)
@@ -59,7 +65,7 @@ export const removeRecurringSchedule = command(
 
 		// Clear recurring flag on all linked transactions before deleting
 		const linked = await pb.collection('transactions').getFullList({
-			filter: `recurring_source_id = "${id}"`,
+			filter: pb.filter('recurring_source_id = {:id}', { id }),
 			requestKey: null
 		});
 		for (const tx of linked) {

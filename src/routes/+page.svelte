@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { auth } from '$lib/stores/auth.svelte';
 	import { page } from '$app/state';
-	import { getWallets } from '$lib/wallets.remote';
+	import { getArchivedWallets, getUpcomingTotals, getWallets } from '$lib/wallets.remote';
 	import { getAllTransactionsPaged, getAllTransactionsSummary } from '$lib/transactions.remote';
 	import Button from '$lib/components/Button.svelte';
 	import WalletCard from '$lib/components/WalletCard.svelte';
@@ -11,7 +11,9 @@
 	import TransactionGroups from '$lib/components/TransactionGroups.svelte';
 	import TransactionRow from '$lib/components/TransactionRow.svelte';
 	import { resolve } from '$app/paths';
-	import { getStandardPeriodRange } from '$lib/utils/dateRange';
+	import type { Wallet } from '$lib/types/budget';
+	import { balanceAsOf } from '$lib/utils/balance';
+	import { getStandardPeriodRange, todayYmd } from '$lib/utils/dateRange';
 	import { formatCurrency } from '$lib/utils/format';
 
 	// Before hydration the auth store is still loading; use the server's user so SSR renders the dashboard
@@ -19,28 +21,34 @@
 
 	const thisMonth = getStandardPeriodRange('this-month') ?? {};
 
-	const [wallets, recent, monthSummary] = $derived(
+	const [wallets, archivedWallets, upcoming, recent, monthSummary] = $derived(
 		user
 			? await Promise.all([
 					getWallets(),
-					getAllTransactionsPaged({ page: 1, perPage: 10 }),
+					getArchivedWallets(),
+					getUpcomingTotals(todayYmd()),
+					getAllTransactionsPaged({ page: 1, perPage: 10, endDate: todayYmd() }),
 					getAllTransactionsSummary(thisMonth)
 				])
 			: [
 					[],
+					[],
+					{},
 					{ items: [], totalItems: 0, totalPages: 0, page: 1 },
 					{ byCurrency: {} as Record<string, { income: number; expense: number }> }
 				]
 	);
 
 	// Balances can't be summed across currencies, so total them per currency
-	const balances = $derived(
-		Object.entries(
-			wallets.reduce<Record<string, number>>((acc, w) => {
-				acc[w.currency] = (acc[w.currency] ?? 0) + w.balance;
-				return acc;
-			}, {})
-		)
+	function totalByCurrency(list: Wallet[]): [string, number][] {
+		const totals: Record<string, number> = {};
+		for (const w of list) totals[w.currency] = (totals[w.currency] ?? 0) + balanceAsOf(w, upcoming);
+		return Object.entries(totals);
+	}
+
+	const balances = $derived(totalByCurrency(wallets));
+	const archivedBalances = $derived(
+		totalByCurrency(archivedWallets.filter((w) => balanceAsOf(w, upcoming) !== 0))
 	);
 
 	// One income/spent pair per currency, in a stable order
@@ -152,6 +160,13 @@
 				<p class="relative mt-3 text-sm opacity-75">
 					Across {wallets.length} wallet{wallets.length !== 1 ? 's' : ''}
 				</p>
+				{#if archivedBalances.length > 0}
+					<p class="relative mt-1 text-xs opacity-75">
+						Not included: {archivedBalances
+							.map(([currency, total]) => formatCurrency(total, currency))
+							.join(', ')} in archived wallets
+					</p>
+				{/if}
 			</div>
 
 			<!-- Labels stay short so they fit half a phone screen; the month goes in the caption -->

@@ -1,17 +1,5 @@
-<script lang="ts">
-	import { untrack } from 'svelte';
-	import { coverOverage, getCategoryBudgetsForDate } from '$lib/budgetCovers.remote';
-	import type { Wallet } from '$lib/types/budget';
-	import type { CategoryBudget } from '$lib/utils/budget';
-	import { todayYmd } from '$lib/utils/dateRange';
-	import Select from './Select.svelte';
-	import Input from './Input.svelte';
-	import Button from './Button.svelte';
-	import Alert from './Alert.svelte';
-	import { formatCurrency } from '$lib/utils/format';
-
-	interface Props {
-		wallet: Wallet;
+<script lang="ts" module>
+	export type CoverRequest = {
 		/** The over-budget category */
 		category: string;
 		overage: number;
@@ -20,23 +8,49 @@
 		periodText: string;
 		/** This wallet's category budgets for the same period */
 		budgets: CategoryBudget[];
+	};
+</script>
+
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import { coverOverage, getCategoryBudgetsForDate } from '$lib/budgetCovers.remote';
+	import type { Wallet } from '$lib/types/budget';
+	import type { CategoryBudget } from '$lib/utils/budget';
+	import { formatShortDate, todayYmd } from '$lib/utils/dateRange';
+	import Select from './Select.svelte';
+	import Input from './Input.svelte';
+	import Button from './Button.svelte';
+	import Alert from './Alert.svelte';
+	import { formatCurrency } from '$lib/utils/format';
+
+	interface Props {
+		wallet: Wallet;
+		/** Read once when the form opens */
+		request: CoverRequest;
 		wallets: Wallet[];
 		onCovered?: () => void;
 		onSkip?: () => void;
 	}
 
-	let { wallet, category, overage, date, periodText, budgets, wallets, onCovered, onSkip }: Props =
-		$props();
+	let { wallet, request, wallets, onCovered, onSkip }: Props = $props();
+
+	// Not reactive on purpose: the parent's request can read as null while async updates settle and
+	// when the dialog closes
+	const { category, overage, date, periodText, budgets } = untrack(() => request);
 
 	const today = todayYmd();
-	const ownOptions = $derived(
-		budgets.filter((b) => b.name !== category).sort((a, b) => b.remaining - a.remaining)
-	);
+	const ownOptions = budgets
+		.filter((b) => b.name !== category)
+		.sort((a, b) => b.remaining - a.remaining);
 	const otherWallets = $derived(wallets.filter((w) => w.id !== wallet.id && !w.archived));
 
-	let sourceWalletId = $state(untrack(() => wallet.id));
-	let sourceCategory = $state(untrack(() => ownOptions[0]?.name ?? ''));
-	let amount = $state<number | ''>(untrack(() => Math.round(overage * 100) / 100));
+	const hasSource = $derived(ownOptions.length > 0 || otherWallets.length > 0);
+
+	let sourceWalletId = $state(
+		untrack(() => (ownOptions.length > 0 ? wallet.id : (otherWallets[0]?.id ?? wallet.id)))
+	);
+	let sourceCategory = $state(ownOptions[0]?.name ?? '');
+	let amount = $state<number | ''>(Math.round(overage * 100) / 100);
 	let submitting = $state(false);
 	let error = $state('');
 
@@ -96,7 +110,16 @@
 			<strong class="text-error">{formatCurrency(overage, wallet.currency)}</strong> over budget for
 			{periodText}.
 		</p>
-		<p class="mt-1 text-base-content/60">Where should the extra money come from?</p>
+		<p class="mt-1 text-base-content/60">
+			{#if hasSource}
+				Where should the extra money come from? The cover is dated {formatShortDate(date)}, so it also
+				counts in other periods with that date.
+			{:else}
+				There is no other category or wallet to take it from. Add income to this wallet{wallet.carry_forward
+					? ''
+					: ', or turn on Carry forward to use money left from earlier periods'}.
+			{/if}
+		</p>
 	</div>
 
 	{#if error}
@@ -109,7 +132,9 @@
 			value={sourceWalletId}
 			onchange={(e) => changeSourceWallet(e.currentTarget.value)}
 		>
-			<option value={wallet.id}>This wallet ({wallet.name})</option>
+			{#if ownOptions.length > 0}
+				<option value={wallet.id}>This wallet ({wallet.name})</option>
+			{/if}
 			{#each otherWallets as w (w.id)}
 				<option value={w.id}>{w.name}{w.currency !== wallet.currency ? ` (${w.currency})` : ''}</option>
 			{/each}
@@ -123,8 +148,6 @@
 					<option value={b.name}>{optionLabel(b, wallet.currency)}</option>
 				{/each}
 			</Select>
-		{:else}
-			<p class="text-sm text-base-content/50">This wallet has no other categories to take it from.</p>
 		{/if}
 	{:else if sourceWallet}
 		<svelte:boundary>
@@ -150,17 +173,21 @@
 		</svelte:boundary>
 	{/if}
 
-	<Input
-		type="number"
-		label="Amount ({wallet.currency})"
-		min="0.01"
-		step="0.01"
-		required
-		bind:value={amount}
-	/>
+	{#if hasSource}
+		<Input
+			type="number"
+			label="Amount ({wallet.currency})"
+			min="0.01"
+			step="0.01"
+			required
+			bind:value={amount}
+		/>
+	{/if}
 
 	<div class="flex gap-2 pt-2">
 		<Button type="button" variant="ghost" class="flex-1" onclick={onSkip}>Leave over budget</Button>
-		<Button type="submit" variant="primary" class="flex-1" loading={submitting}>Cover overage</Button>
+		{#if hasSource}
+			<Button type="submit" variant="primary" class="flex-1" loading={submitting}>Cover overage</Button>
+		{/if}
 	</div>
 </form>

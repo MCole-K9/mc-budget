@@ -1,10 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { TransferFormSchema, UpdateTransactionInputSchema, TransactionSchema } from './schemas/budget';
-import {
-	computeWalletPatch,
-	computeTransferDeleteDeltas,
-	computeTransactionDeletePatch
-} from './utils/balance';
+import { balanceAsOf, walletChange } from './utils/balance';
 
 // ── TransferFormSchema ─────────────────────────────────────────────────────
 
@@ -154,97 +150,36 @@ describe('TransactionSchema transfer_id', () => {
 	});
 });
 
-// ── computeTransferDeleteDeltas ────────────────────────────────────────────
+// ── walletChange ───────────────────────────────────────────────────────────
 
-describe('computeTransferDeleteDeltas', () => {
-	it('reverses a standard debit/credit pair across two wallets', () => {
-		const deltas = computeTransferDeleteDeltas([
-			{ wallet: 'source', amount: -100 }, // debit
-			{ wallet: 'dest', amount: 100 }      // credit
-		]);
-		expect(deltas.get('source')).toBe(100);  // add back to source
-		expect(deltas.get('dest')).toBe(-100);   // remove from dest
+describe('balanceAsOf', () => {
+	const wallet = { id: 'w1', balance: 0.3, currency: 'USD' };
+
+	it('takes out only this wallet’s later transactions', () => {
+		expect(balanceAsOf(wallet, { w1: -100, w2: 5 })).toBe(100.3);
+		expect(balanceAsOf(wallet, {})).toBe(0.3);
 	});
 
-	it('handles currency conversion (credit differs from debit)', () => {
-		const deltas = computeTransferDeleteDeltas([
-			{ wallet: 'source', amount: -100 },
-			{ wallet: 'dest', amount: 85.5 } // converted amount
-		]);
-		expect(deltas.get('source')).toBe(100);
-		expect(deltas.get('dest')).toBe(-85.5);
-	});
-
-	it('handles orphaned transfer (only one transaction)', () => {
-		const deltas = computeTransferDeleteDeltas([
-			{ wallet: 'source', amount: -50 }
-		]);
-		expect(deltas.get('source')).toBe(50);
-		expect(deltas.get('dest')).toBeUndefined();
-	});
-
-	it('collapses deltas when both sides are in the same wallet', () => {
-		const deltas = computeTransferDeleteDeltas([
-			{ wallet: 'w1', amount: -100 },
-			{ wallet: 'w1', amount: 100 }
-		]);
-		expect(deltas.get('w1')).toBe(0);
+	it('is exactly zero, never −0, when float noise is left', () => {
+		expect(balanceAsOf(wallet, { w1: 0.1 + 0.2 })).toBe(0);
 	});
 });
 
-// ── computeWalletPatch ─────────────────────────────────────────────────────
-
-describe('computeWalletPatch', () => {
-	it('adjusts balance when expense amount changes', () => {
-		// was -50, now -80 → delta = -30
-		const patch = computeWalletPatch(-50, -80, 1000, 1000);
-		expect(patch.balance).toBe(970);
-		expect(patch.total_funded).toBeUndefined();
+describe('walletChange', () => {
+	it.each([
+		['adds an expense', 0, -50, { 'balance+': -50 }],
+		['adds income', 0, 200, { 'balance+': 200, 'total_funded+': 200 }],
+		['edits an expense', -50, -80, { 'balance+': -30 }],
+		['edits income', 200, 300, { 'balance+': 100, 'total_funded+': 100 }],
+		['turns income into an expense', 200, -50, { 'balance+': -250, 'total_funded+': -200 }],
+		['turns an expense into income', -50, 100, { 'balance+': 150, 'total_funded+': 100 }],
+		['deletes income', 25, 0, { 'balance+': -25, 'total_funded+': -25 }]
+	])('%s', (_, from, to, expected) => {
+		expect(walletChange(from, to)).toEqual(expected);
 	});
 
-	it('adjusts balance and total_funded when income amount changes', () => {
-		// was +200, now +300 → delta = +100
-		const patch = computeWalletPatch(200, 300, 1000, 1000);
-		expect(patch.balance).toBe(1100);
-		expect(patch.total_funded).toBe(1100);
-	});
-
-	it('handles switching from income to expense', () => {
-		// was +200 income, now -50 expense → balance -250, total_funded -200
-		const patch = computeWalletPatch(200, -50, 1000, 1000);
-		expect(patch.balance).toBe(750);
-		expect(patch.total_funded).toBe(800);
-	});
-
-	it('handles switching from expense to income', () => {
-		// was -50, now +100 → balance +150, total_funded +100
-		const patch = computeWalletPatch(-50, 100, 1000, 500);
-		expect(patch.balance).toBe(1150);
-		expect(patch.total_funded).toBe(600);
-	});
-
-	it('does not touch total_funded for expense-to-expense changes', () => {
-		const patch = computeWalletPatch(-20, -30, 500, 500);
-		expect(patch.balance).toBe(490);
-		expect(patch.total_funded).toBeUndefined();
-	});
-});
-
-// ── computeTransactionDeletePatch ─────────────────────────────────────────
-
-describe('computeTransactionDeletePatch', () => {
-	it('reverses a balance adjustment without changing total funded', () => {
-		const patch = computeTransactionDeletePatch(25, 0, 500, true);
-		expect(patch).toEqual({ balance: -25 });
-	});
-
-	it('reverses regular income and total funded', () => {
-		const patch = computeTransactionDeletePatch(25, 100, 500);
-		expect(patch).toEqual({ balance: 75, total_funded: 475 });
-	});
-
-	it('reverses a negative adjustment back into the balance', () => {
-		const patch = computeTransactionDeletePatch(-100, 0, 500, true);
-		expect(patch).toEqual({ balance: 100 });
+	it('leaves total funded alone for balance adjustments', () => {
+		expect(walletChange(25, 0, true)).toEqual({ 'balance+': -25 });
+		expect(walletChange(0, 150, true)).toEqual({ 'balance+': 150 });
 	});
 });

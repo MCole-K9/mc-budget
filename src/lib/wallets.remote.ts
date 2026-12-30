@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { query, command } from '$app/server';
 import { getPb } from '$lib/server/db';
 import { CreateWalletInputSchema, WalletSchema, TransactionSchema, UpdateWalletPrefsInputSchema } from '$lib/schemas/budget';
+import { getTotalsAfter, transactionFilter } from '$lib/server/transactionQueries';
 import { validateCategories } from '$lib/validation/budget';
 
 export const getWallets = query(async () => {
@@ -21,6 +22,12 @@ export const getArchivedWallets = query(async () => {
 	});
 	return records.map((r) => WalletSchema.parse(r));
 });
+
+/** Total of the transactions dated after `today` (the client's local date), by wallet ID. */
+export const getUpcomingTotals = query(
+	z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
+	(today) => getTotalsAfter(getPb(), today)
+);
 
 export const getWallet = query(z.string(), async (id) => {
 	const record = await getPb().collection('wallets').getOne(id, { requestKey: null });
@@ -44,7 +51,11 @@ export const createWallet = command(CreateWalletInputSchema, async (input) => {
 		total_funded: input.balance,
 		currency: input.currency,
 		budget_type: input.budget_type,
-		categories: input.categories
+		categories: input.categories,
+		opening_date: input.opening_date,
+		// With a single 100% category the budget is simply the money left in the wallet
+		carry_forward:
+			input.budget_type === 'percentage' && input.categories.some((c) => c.percentage === 100)
 	});
 
 	getWallets().refresh();
@@ -115,7 +126,7 @@ export const recalculateBalance = command(z.string(), async (walletId) => {
 	const pb = getPb();
 	const wallet = WalletSchema.parse(await pb.collection('wallets').getOne(walletId, { requestKey: null }));
 	const records = await pb.collection('transactions').getFullList({
-		filter: `wallet = "${walletId}"`,
+		filter: transactionFilter(pb, { walletId }),
 		requestKey: null
 	});
 	const transactions = records.map((r) => TransactionSchema.parse(r));

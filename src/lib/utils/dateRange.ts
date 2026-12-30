@@ -166,3 +166,29 @@ export function getStandardPeriodRange(period: string, now = new Date()): DateRa
 		endDate: `${year}-12-31`
 	};
 }
+
+/** Last day of the month containing `ymd`. */
+export function endOfMonth(ymd: string): string {
+	const date = parseLocalDate(ymd);
+	return toYmd(new Date(date.getFullYear(), date.getMonth() + 1, 0));
+}
+
+/** Number of monthly budgets a range spans: a pay cycle is 1, a calendar year 12, a part month 1. */
+export function countMonths(startDate: string, endDate: string): number {
+	const start = parseLocalDate(startDate);
+	const end = parseLocalDate(endDate);
+	if (end < start) return 0;
+	const months = (end.getFullYear() - start.getFullYear()) * 12 + end.getMonth() - start.getMonth();
+	return end.getDate() >= start.getDate() ? months + 1 : Math.max(1, months);
+}
+
+/**
+ * First date a new schedule creates a transaction on. The transaction it was made from counts as
+ * its own month, and months before the current one are not filled in.
+ */
+export function getFirstRecurrence(transactionDate: string, recurDay: number, now = new Date()): string {
+	const from = parseLocalDate(transactionDate);
+	const afterTransaction = toYmd(new Date(from.getFullYear(), from.getMonth() + 1, recurDay));
+	const thisMonth = toYmd(new Date(now.getFullYear(), now.getMonth(), recurDay));
+	return afterTransaction > thisMonth ? afterTransaction : thisMonth;
+}

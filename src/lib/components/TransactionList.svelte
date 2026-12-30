@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { env } from '$env/dynamic/public';
+	import { resolve } from '$app/paths';
 	import type { Transaction, Wallet } from '$lib/types/budget';
 	import EmptyState from './EmptyState.svelte';
 	import Icon from './Icon.svelte';
@@ -21,11 +21,6 @@
 		);
 		return cat?.color ?? null;
 	}
-
-	function getReceiptUrl(transaction: Transaction): string | null {
-		if (!transaction.receipt) return null;
-		return `${env.PUBLIC_POCKETBASE_URL}/api/files/transactions/${transaction.id}/${transaction.receipt}`;
-	}
 </script>
 
 {#if transactions.length === 0}
@@ -38,17 +33,15 @@
 {:else}
 	<TransactionGroups items={transactions} surface={false}>
 		{#snippet row(transaction)}
-			{@const receiptUrl = getReceiptUrl(transaction)}
 			<TransactionRow
 				{transaction}
 				currency={wallet.currency}
 				color={getCategoryColor(transaction)}
 			>
 				{#snippet actions()}
-					{#if receiptUrl}
-						<!-- eslint-disable svelte/no-navigation-without-resolve -- external file URL -->
+					{#if transaction.receipt}
 						<a
-							href={receiptUrl}
+							href={resolve('/receipts/[id]', { id: transaction.id })}
 							target="_blank"
 							rel="noopener noreferrer"
 							class="btn btn-square text-base-content/50 btn-ghost btn-xs hover:text-base-content"
@@ -57,7 +50,6 @@
 						>
 							<Icon name="receipt" class="size-4" />
 						</a>
-						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{/if}
 					{#if onedit && !transaction.transfer_id && !transaction.balance_adjustment}
 						<button
