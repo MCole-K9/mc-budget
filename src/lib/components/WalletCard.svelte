@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { Wallet } from '$lib/types/budget';
+	import { getUpcomingTotals } from '$lib/wallets.remote';
+	import { balanceAsOf } from '$lib/utils/balance';
+	import { todayYmd } from '$lib/utils/dateRange';
 	import { formatCurrency } from '$lib/utils/format';
 	import Icon from './Icon.svelte';
 
@@ -9,6 +12,8 @@
 	}
 
 	let { wallet }: Props = $props();
+
+	const balance = $derived(balanceAsOf(wallet, await getUpcomingTotals(todayYmd())));
 
 	// Fixed-amount wallets have no percentages; size the bar by each category's share of the total
 	const shares = $derived.by(() => {
@@ -41,7 +46,7 @@
 	</div>
 
 	<p class="mt-5 text-[1.75rem] leading-none font-bold tracking-tight tabular-nums">
-		{formatCurrency(wallet.balance, wallet.currency)}
+		{formatCurrency(balance, wallet.currency)}
 	</p>
 
 	<div class="mt-auto pt-5">

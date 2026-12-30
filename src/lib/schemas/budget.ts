@@ -17,7 +17,8 @@ export const BudgetCategoriesSchema = z
 	.refine(
 		(categories) => {
 			const total = categories.reduce((sum, c) => sum + c.percentage, 0);
-			return Math.abs(total - 100) < 0.01;
+			// Only floating-point noise is allowed: anything more would never be allocated
+			return Math.abs(total - 100) < 1e-6;
 		},
 		{ message: 'Categories must total exactly 100%' }
 	)
@@ -39,6 +40,8 @@ export const CreateWalletInputSchema = z.object({
 		.regex(/^[A-Z]{3}$/, 'Currency must be uppercase letters')
 		.transform((v) => v.toUpperCase()),
 	budget_type: z.enum(['percentage', 'fixed']).default('percentage'),
+	/** The user's local date */
+	opening_date: z.iso.date(),
 	categories: z.array(BudgetCategorySchema).min(1, 'At least one category is required')
 });
 
@@ -112,6 +115,7 @@ export const WalletSchema = z.object({
 	budget_type: z.enum(['percentage', 'fixed']).catch('percentage'),
 	archived: z.boolean().catch(false),
 	carry_forward: z.boolean().catch(false),
+	opening_date: z.string().catch(''),
 	created: z.string(),
 	updated: z.string()
 });
@@ -157,6 +161,7 @@ export const RecurringScheduleSchema = z.object({
 	amount: z.number(),
 	recur_day: z.number(),
 	active: z.boolean().catch(true),
+	next_date: z.string().catch(''),
 	created: z.string()
 });
 

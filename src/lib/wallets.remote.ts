@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { query, command } from '$app/server';
 import { getPb } from '$lib/server/db';
 import { CreateWalletInputSchema, WalletSchema, TransactionSchema, UpdateWalletPrefsInputSchema } from '$lib/schemas/budget';
+import { getTotalsAfter, ifUnchanged, transactionFilter } from '$lib/server/transactionQueries';
+import { roundMoney } from '$lib/utils/format';
 import { validateCategories } from '$lib/validation/budget';
 
 export const getWallets = query(async () => {
@@ -22,6 +24,12 @@ export const getArchivedWallets = query(async () => {
 	return records.map((r) => WalletSchema.parse(r));
 });
 
+/** Total of the transactions dated after `today` (the client's local date), by wallet ID. */
+export const getUpcomingTotals = query(
+	z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
+	(today) => getTotalsAfter(getPb(), today)
+);
+
 export const getWallet = query(z.string(), async (id) => {
 	const record = await getPb().collection('wallets').getOne(id, { requestKey: null });
 	return WalletSchema.parse(record);
@@ -36,15 +44,20 @@ export const createWallet = command(CreateWalletInputSchema, async (input) => {
 	const validation = validateCategories(input.categories, input.budget_type);
 	if (!validation.valid) throw new Error(validation.errors[0]);
 
+	const balance = roundMoney(input.balance, input.currency);
 	const record = await pb.collection('wallets').create({
 		user: user.id,
 		name: input.name.trim(),
-		balance: input.balance,
-		initial_balance: input.balance,
-		total_funded: input.balance,
+		balance,
+		initial_balance: balance,
+		total_funded: balance,
 		currency: input.currency,
 		budget_type: input.budget_type,
-		categories: input.categories
+		categories: input.categories,
+		opening_date: input.opening_date,
+		// With a single 100% category the budget is simply the money left in the wallet
+		carry_forward:
+			input.budget_type === 'percentage' && input.categories.length === 1
 	});
 
 	getWallets().refresh();
@@ -72,14 +85,6 @@ export const deleteWallet = command(z.string(), async (id) => {
 	// getArchivedWallets().refresh();
 	return { success: true };
 });
-
-export const updateWalletBalance = command(
-	z.object({ id: z.string(), balance: z.number().min(0, 'Balance cannot be negative') }),
-	async ({ id, balance }) => {
-		const record = await getPb().collection('wallets').update(id, { balance });
-		return WalletSchema.parse(record);
-	}
-);
 
 export const updateWalletPrefs = command(UpdateWalletPrefsInputSchema, async ({ id, default_period, saved_periods, cycle_start_day, carry_forward }) => {
 	const record = await getPb().collection('wallets').update(id, {
@@ -115,7 +120,7 @@ export const recalculateBalance = command(z.string(), async (walletId) => {
 	const pb = getPb();
 	const wallet = WalletSchema.parse(await pb.collection('wallets').getOne(walletId, { requestKey: null }));
 	const records = await pb.collection('transactions').getFullList({
-		filter: `wallet = "${walletId}"`,
+		filter: transactionFilter(pb, { walletId }),
 		requestKey: null
 	});
 	const transactions = records.map((r) => TransactionSchema.parse(r));
@@ -125,11 +130,16 @@ export const recalculateBalance = command(z.string(), async (walletId) => {
 		.reduce((sum, t) => sum + t.amount, 0);
 	const newBalance = wallet.initial_balance + transactionSum;
 	const newTotalFunded = wallet.initial_balance + incomeSum;
-	const updated = await pb.collection('wallets').update(walletId, {
-		balance: newBalance,
-		total_funded: newTotalFunded
-	});
+	const batch = pb.createBatch();
+	batch
+		.collection('wallets')
+		.update(
+			walletId,
+			{ balance: newBalance, total_funded: newTotalFunded },
+			ifUnchanged({ updated: wallet.updated })
+		);
+	const [updated] = await batch.send({ requestKey: null });
 	getWallet(walletId).refresh();
 	// getWallets().refresh();
-	return WalletSchema.parse(updated);
+	return WalletSchema.parse(updated.body);
 });

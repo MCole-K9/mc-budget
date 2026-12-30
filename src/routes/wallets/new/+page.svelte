@@ -15,6 +15,7 @@
 	import BudgetCategoryList from '$lib/components/BudgetCategoryList.svelte';
 	import { validateCategories } from '$lib/validation/budget';
 	import { CURRENCIES } from '$lib/settings';
+	import { todayYmd } from '$lib/utils/dateRange';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 
@@ -108,6 +109,7 @@
 				balance: Number(balance) || 0,
 				currency,
 				budget_type: budgetType,
+				opening_date: todayYmd(),
 				categories
 			});
 			await goto(resolve('/wallets/[id]', { id: wallet.id }));

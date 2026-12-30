@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { getCategoryBudgets, getEffectiveIncome, type WalletSummary } from './budget';
+import {
+	getAvailableParts,
+	getBudgetMonths,
+	getCategoryBudgets,
+	getEffectiveIncome,
+	rankExpenses,
+	type WalletSummary
+} from './budget';
 import type { Wallet } from '$lib/types/budget';
 
 const wallet: Wallet = {
@@ -20,38 +27,77 @@ const wallet: Wallet = {
 	budget_type: 'percentage',
 	archived: false,
 	carry_forward: false,
+	opening_date: '',
 	created: '2026-01-01 10:00:00.000Z',
 	updated: '2026-01-01 10:00:00.000Z'
 };
 
 const emptySummary: WalletSummary = {
 	income: 0,
+	adjustments: 0,
+	transfersIn: 0,
 	transfersOut: 0,
 	spendingByCategory: {},
 	netAfterEnd: 0,
 	budgetShiftByCategory: {},
 	earmarkedIn: 0,
 	earmarkedOut: 0,
-	covers: []
+	covers: [],
+	firstTransactionDate: ''
 };
 
 const october = { startDate: '2026-10-01', endDate: '2026-10-31' };
+const november = { startDate: '2026-11-01', endDate: '2026-11-30' };
 
 describe('getEffectiveIncome', () => {
 	it('uses period income minus transfers out', () => {
-		const summary = { ...emptySummary, income: 1000, transfersOut: 200 };
+		const summary = { ...emptySummary, income: 900, transfersIn: 100, transfersOut: 200 };
 		expect(getEffectiveIncome(wallet, summary, october)).toBe(800);
 	});
 
-	it('counts the starting balance only when the wallet was created in the period', () => {
-		const w = { ...wallet, initial_balance: 500, created: '2026-10-31 18:00:00.000Z' };
+	it('counts the starting balance only in the period the wallet opened in', () => {
+		const w = { ...wallet, balance: 500, initial_balance: 500, created: '2026-10-31 18:00:00.000Z' };
 		expect(getEffectiveIncome(w, emptySummary, october)).toBe(500);
-		expect(getEffectiveIncome(w, emptySummary, { startDate: '2026-11-01', endDate: '2026-11-30' })).toBe(0);
+		expect(getEffectiveIncome(w, emptySummary, november)).toBe(0);
 	});
 
-	it('leaves earmarked cover money out of all-time income', () => {
-		const summary = { ...emptySummary, earmarkedIn: 100 };
-		expect(getEffectiveIncome(wallet, summary, {})).toBe(900);
+	it('opens on the local opening date rather than the UTC creation date', () => {
+		const w = {
+			...wallet,
+			balance: 500,
+			opening_date: '2026-10-31',
+			created: '2026-11-01 01:30:00.000Z'
+		};
+		expect(getEffectiveIncome(w, emptySummary, october)).toBe(500);
+		expect(getEffectiveIncome(w, emptySummary, november)).toBe(0);
+	});
+
+	it('opens a backfilled wallet on its first transaction', () => {
+		const w = { ...wallet, created: '2026-11-20 10:00:00.000Z' };
+		const summary = { ...emptySummary, firstTransactionDate: '2026-10-05', netAfterEnd: 0 };
+		expect(getEffectiveIncome(w, summary, october)).toBe(700);
+		expect(getEffectiveIncome(w, { ...summary, income: 40 }, november)).toBe(40);
+	});
+
+	it('leaves the balance at all time even after a reset, without cover money', () => {
+		// Funded 1000, spent 100, reset to zero, then 700 came in
+		const summary = { ...emptySummary, income: 1700, spendingByCategory: { food: 100 } };
+		expect(getEffectiveIncome(wallet, summary, {}) - 100).toBe(wallet.balance);
+		expect(getEffectiveIncome(wallet, { ...summary, earmarkedIn: 50 }, {})).toBe(750);
+	});
+
+	it('shows debt and excess transfers as negative instead of hiding them', () => {
+		const summary = { ...emptySummary, income: 100, transfersOut: 450 };
+		expect(getEffectiveIncome(wallet, summary, october)).toBe(-350);
+		const inDebt = { ...wallet, carry_forward: true, balance: -1300 };
+		const spent = { ...emptySummary, income: 300, spendingByCategory: { food: 320 } };
+		expect(getEffectiveIncome(inDebt, spent, october) - 320).toBe(-1300);
+	});
+
+	it('has nothing to carry forward before the wallet opened', () => {
+		const w = { ...wallet, carry_forward: true };
+		const range = { startDate: '2025-01-01', endDate: '2025-06-30' };
+		expect(getEffectiveIncome(w, { ...emptySummary, netAfterEnd: 200 }, range)).toBe(0);
 	});
 
 	it('rebuilds the closing balance for carry forward, without cover money', () => {
@@ -68,25 +114,90 @@ describe('getEffectiveIncome', () => {
 	});
 });
 
+describe('getAvailableParts', () => {
+	const total = (parts: { amount: number }[]) => parts.reduce((s, p) => s + p.amount, 0);
+
+	it('separates income, transfers and carried money, and adds up to the available amount', () => {
+		const w = { ...wallet, carry_forward: true };
+		const summary = {
+			...emptySummary,
+			income: 500,
+			transfersIn: 50,
+			transfersOut: 80,
+			adjustments: -100,
+			spendingByCategory: { food: 300 }
+		};
+		const parts = getAvailableParts(w, summary, october);
+		expect(parts).toEqual([
+			{ label: 'Income', amount: 500 },
+			{ label: 'Transfers', amount: -30 },
+			{ label: 'Balance resets', amount: -100 },
+			{ label: 'Carried forward', amount: 630 }
+		]);
+		expect(total(parts)).toBe(getEffectiveIncome(w, summary, october));
+	});
+
+	it('counts the starting balance as income and shows resets at all time', () => {
+		const w = { ...wallet, balance: 200, initial_balance: 1000 };
+		expect(getAvailableParts(w, { ...emptySummary, adjustments: -800 }, {})).toEqual([
+			{ label: 'Income', amount: 1000 },
+			{ label: 'Balance resets', amount: -800 }
+		]);
+	});
+});
+
 describe('getCategoryBudgets', () => {
 	it('splits income by percentage and applies cover shifts', () => {
 		const summary = {
 			...emptySummary,
+			income: 1000,
 			spendingByCategory: { food: 650, fun: 100 },
 			budgetShiftByCategory: { food: 150, fun: -150 }
 		};
-		const [food, fun] = getCategoryBudgets(wallet, summary, 1000);
+		const [food, fun] = getCategoryBudgets(wallet, summary, october);
 		expect(food).toMatchObject({ name: 'Food', allocated: 650, spent: 650, remaining: 0 });
 		expect(fun).toMatchObject({ name: 'Fun', allocated: 350, spent: 100, remaining: 250 });
 	});
 
-	it('uses fixed amounts for fixed wallets', () => {
+	it('multiplies fixed monthly limits by the months in the period', () => {
 		const fixed: Wallet = {
 			...wallet,
 			budget_type: 'fixed',
 			categories: [{ name: 'Rent', percentage: 0, fixedAmount: 1200, color: '#0000ff' }]
 		};
 		const summary = { ...emptySummary, spendingByCategory: { rent: 1300 } };
-		expect(getCategoryBudgets(fixed, summary, 0)[0].remaining).toBe(-100);
+		expect(getCategoryBudgets(fixed, summary, october)[0].remaining).toBe(-100);
+		const year = { startDate: '2026-01-01', endDate: '2026-12-31' };
+		expect(getCategoryBudgets(fixed, summary, year)[0].allocated).toBe(14400);
+	});
+});
+
+describe('getBudgetMonths', () => {
+	const today = '2026-02-10';
+	const w = { ...wallet, opening_date: '2024-11-20' };
+
+	it.each([
+		['a pay cycle', { startDate: '2025-12-15', endDate: '2026-01-14' }, 1],
+		['part of a month', { startDate: '2025-12-28', endDate: '2025-12-28' }, 1],
+		['three months', { startDate: '2025-12-01', endDate: '2026-02-28' }, 3],
+		['the opening year, from the opening month', { startDate: '2024-01-01', endDate: '2024-12-31' }, 2],
+		['the opening month, before the opening day', { startDate: '2024-11-01', endDate: '2024-11-10' }, 0],
+		['before the wallet opened', { startDate: '2023-01-01', endDate: '2023-12-31' }, 0],
+		['all time, to the end of this month', {}, 16]
+	])('%s', (_, range, months) => {
+		expect(getBudgetMonths(w, emptySummary, range, today)).toBe(months);
+	});
+});
+
+describe('rankExpenses', () => {
+	it('compares converted amounts and puts unknown currencies last', () => {
+		const expenses = [
+			{ amount: 5000, currency: 'JPY' },
+			{ amount: 100, currency: 'USD' },
+			{ amount: 9999, currency: 'XYZ' },
+			{ amount: 95, currency: 'EUR' }
+		];
+		const ranked = rankExpenses(expenses, { USD: 1, EUR: 0.9, JPY: 150 });
+		expect(ranked.map((e) => e.currency)).toEqual(['EUR', 'USD', 'JPY', 'XYZ']);
 	});
 });

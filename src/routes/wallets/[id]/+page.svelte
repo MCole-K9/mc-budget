@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { getWallet, getWallets, deleteWallet, archiveWallet, unarchiveWallet, recalculateBalance, updateWalletPrefs, updateCategoryColor } from '$lib/wallets.remote';
+	import { getWallet, getWallets, getUpcomingTotals, deleteWallet, archiveWallet, unarchiveWallet, recalculateBalance, updateWalletPrefs, updateCategoryColor } from '$lib/wallets.remote';
 	import {
 		getTransactions,
 		getTransactionsPaged,
@@ -20,15 +20,16 @@
 	import TransactionForm from '$lib/components/TransactionForm.svelte';
 	import EditTransactionForm from '$lib/components/EditTransactionForm.svelte';
 	import TransferForm from '$lib/components/TransferForm.svelte';
-	import CoverOverageForm from '$lib/components/CoverOverageForm.svelte';
+	import CoverOverageForm, { type CoverRequest } from '$lib/components/CoverOverageForm.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import PeriodFilter from '$lib/components/PeriodFilter.svelte';
 	import Pagination from '$lib/components/Pagination.svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import { formatCurrency } from '$lib/utils/format';
+	import { balanceAsOf } from '$lib/utils/balance';
+	import { formatCurrency, formatSignedCurrency } from '$lib/utils/format';
 	import { getCategoryBudgetsForDate, removeBudgetCover } from '$lib/budgetCovers.remote';
-	import { getStandardPeriodRange, getPayCycleRange, getPayCycleOffsetForDate, todayYmd, formatShortDate, isDateInRange } from '$lib/utils/dateRange';
-	import { getEffectiveIncome, getCategoryBudgets, OVERAGE_EPSILON, type CategoryBudget } from '$lib/utils/budget';
+	import { getStandardPeriodRange, getPayCycleRange, getPayCycleOffsetForDate, todayYmd, formatShortDate, isDateInRange, type DateRange } from '$lib/utils/dateRange';
+	import { getAvailableParts, getEffectiveIncome, getBudgetMonths, getCategoryBudgets, OVERAGE_EPSILON, type CategoryBudget } from '$lib/utils/budget';
 
 	const BUILTIN_PERIODS: { value: string; label: string }[] = [
 		{ value: 'this-month', label: 'This Month' },
@@ -105,10 +106,11 @@
 
 	const dateRange = $derived(getDateRange(selectedPeriod));
 
-	// All three fetched in parallel to avoid waterfalls
-	const [wallet, summary, pagedResult] = $derived(
+	// All fetched in parallel to avoid waterfalls
+	const [wallet, upcoming, summary, pagedResult] = $derived(
 		await Promise.all([
 			getWallet(walletId),
+			getUpcomingTotals(todayYmd()),
 			getTransactionSummary({ walletId, ...dateRange }),
 			getTransactionsPaged({ walletId, page: currentPage, perPage: PER_PAGE, ...dateRange })
 		])
@@ -117,6 +119,7 @@
 	function refreshPagedQuery() {
 		getTransactionsPaged({ walletId, page: currentPage, perPage: PER_PAGE, ...dateRange }).refresh();
 		getTransactionSummary({ walletId, ...dateRange }).refresh();
+		getUpcomingTotals(todayYmd()).refresh();
 	}
 
 	function setPeriod(p: string) {
@@ -301,11 +304,17 @@
 		BUILTIN_PERIODS.find((p) => p.value === selectedPeriod)?.label ?? selectedPeriod
 	);
 
+	// The stored balance includes transactions dated after today
+	const balanceToday = $derived(balanceAsOf(wallet, upcoming));
+
 	// Income available for allocation in the selected period (see getEffectiveIncome)
 	const effectivePeriodIncome = $derived(getEffectiveIncome(wallet, summary, dateRange));
 
+	const availableParts = $derived(getAvailableParts(wallet, summary, dateRange));
+
 	// Allocated / spent / remaining per category, in wallet.categories order, including covers
-	const categoryBudgets = $derived(getCategoryBudgets(wallet, summary, effectivePeriodIncome));
+	const categoryBudgets = $derived(getCategoryBudgets(wallet, summary, dateRange));
+	const budgetMonths = $derived(getBudgetMonths(wallet, summary, dateRange));
 	const totalSpent = $derived(categoryBudgets.reduce((s, b) => s + b.spent, 0));
 	const totalAllocated = $derived(categoryBudgets.reduce((s, b) => s + b.allocated, 0));
 
@@ -328,13 +337,6 @@
 		RESERVED_PERIOD_VALUES.has(selectedPeriod) ? selectedPeriod : ''
 	);
 
-	type CoverRequest = {
-		category: string;
-		overage: number;
-		date: string;
-		periodText: string;
-		budgets: CategoryBudget[];
-	};
 	let coverRequest = $state<CoverRequest | null>(null);
 
 	function describeRange(range: { startDate?: string; endDate?: string }): string {
@@ -344,7 +346,7 @@
 		return `${formatShortDate(range.startDate)} – ${formatShortDate(range.endDate)}`;
 	}
 
-	type PeriodBudgets = Awaited<ReturnType<typeof getCategoryBudgetsForDate>>;
+	type PeriodBudgets = DateRange & { categories: CategoryBudget[] };
 
 	function findBudget(budgets: CategoryBudget[], name: string) {
 		return budgets.find((b) => b.name.toLowerCase() === name.toLowerCase());
@@ -377,29 +379,21 @@
 					? Math.abs(previous.amount)
 					: 0;
 			if (Math.abs(tx.amount) - alreadyCounted <= OVERAGE_EPSILON) return;
+			// Nothing to offer when there is no other category or wallet to take money from
+			if (wallet.categories.length < 2 && (await getWallets()).every((w) => w.id === walletId)) return;
 			openCoverPrompt(budget, tx.date, period);
 		} catch {
 			// The expense is saved either way; the prompt is only a convenience
 		}
 	}
 
-	// Cover button: covers are recorded in the default period, so check the one containing today,
-	// moved inside the period being viewed (e.g. its last day when viewing last month)
-	async function coverFromSelectedPeriod(categoryName: string) {
+	// Cover button: covers the overage on screen. The cover is dated today, moved inside the period
+	// being viewed (e.g. its last day when viewing last month)
+	function coverFromSelectedPeriod(budget: CategoryBudget) {
 		let date = todayYmd();
 		if (dateRange.endDate && date > dateRange.endDate) date = dateRange.endDate;
 		if (dateRange.startDate && date < dateRange.startDate) date = dateRange.startDate;
-		try {
-			const period = await getCategoryBudgetsForDate({ walletId, date, today: todayYmd() });
-			const budget = findBudget(period.categories, categoryName);
-			if (!budget || budget.remaining > -OVERAGE_EPSILON) {
-				error = `${categoryName} isn't over budget for ${describeRange(period)}, the budget period covers apply to.`;
-				return;
-			}
-			openCoverPrompt(budget, date, period);
-		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to check the budget';
-		}
+		openCoverPrompt(budget, date, { ...dateRange, categories: categoryBudgets });
 	}
 
 	async function handleRemoveCover(id: string) {
@@ -454,7 +448,7 @@
 							<li>
 								<button
 									onclick={() => (showResetBalanceConfirm = true)}
-									disabled={wallet.balance === 0}
+									disabled={balanceToday === 0}
 								>
 									<Icon name="scale" class="size-4" />
 									Reset balance to {formatCurrency(0, wallet.currency)}
@@ -510,19 +504,33 @@
 						</button>
 					</div>
 					<p class="mt-1 text-3xl font-bold tracking-tight tabular-nums">
-						{formatCurrency(wallet.balance, wallet.currency)}
+						{formatCurrency(balanceToday, wallet.currency)}
 					</p>
+					{#if upcoming[walletId]}
+						<p class="mt-1 text-xs text-base-content/50">
+							{formatCurrency(wallet.balance, wallet.currency)} after upcoming transactions
+						</p>
+					{/if}
 					<p class="mt-1 text-xs text-base-content/50">
 						{wallet.currency} · {wallet.budget_type === 'fixed' ? 'Fixed limits' : '% of income'}
 					</p>
 				</div>
 				{#if wallet.budget_type !== 'fixed'}
 					<div class="surface p-4 sm:p-5">
-						<p class="eyebrow">Income · {periodLabel}</p>
-						<p class="mt-1 text-xl font-semibold tracking-tight text-success tabular-nums sm:text-2xl">
+						<p class="eyebrow">Available · {periodLabel}</p>
+						<p
+							class={[
+								'mt-1 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl',
+								effectivePeriodIncome < 0 ? 'text-error' : 'text-success'
+							]}
+						>
 							{formatCurrency(effectivePeriodIncome, wallet.currency)}
 						</p>
-						<p class="mt-1 text-xs text-base-content/50">Available to allocate</p>
+						<p class="mt-1 text-xs text-base-content/50">
+							{availableParts
+								.map((p) => `${p.label} ${formatSignedCurrency(p.amount, wallet.currency)}`)
+								.join(' · ') || 'No money came in'}
+						</p>
 					</div>
 				{/if}
 				<div class={['surface p-4 sm:p-5', wallet.budget_type === 'fixed' && 'col-span-2']}>
@@ -729,7 +737,7 @@
 		<Card
 			title="Budget"
 			subtitle={wallet.budget_type === 'fixed'
-				? 'Fixed monthly limits'
+				? `Fixed monthly limits${budgetMonths > 1 ? ` × ${budgetMonths} months` : ''}`
 				: `Income split for ${describeRange(dateRange)}`}
 		>
 			{#snippet header()}
@@ -782,7 +790,7 @@
 						(c) => c.category.toLowerCase() === category.name.toLowerCase()
 					)}
 					{@const spentPct = allocated > 0 ? Math.min(100, (spent / allocated) * 100) : 0}
-					{@const overBudget = remaining < 0}
+					{@const overBudget = remaining < -OVERAGE_EPSILON}
 					<div>
 						<div class="flex items-center justify-between gap-2">
 							<div class="flex min-w-0 items-center gap-2">
@@ -836,7 +844,7 @@
 							{#if overBudget && wallet.budget_type === 'percentage'}
 								<button
 									class="btn btn-soft btn-xs btn-error"
-									onclick={() => coverFromSelectedPeriod(category.name)}
+									onclick={() => coverFromSelectedPeriod(budget)}
 									title="Choose a category or wallet to cover the overage"
 								>
 									Cover overage
@@ -929,7 +937,7 @@
 	<Modal bind:open={showResetBalanceConfirm} title="Reset balance?">
 		<p class="text-sm text-base-content/70">
 			Set <strong>{wallet.name}</strong>'s balance from
-			<strong>{formatCurrency(wallet.balance, wallet.currency)}</strong> to
+			<strong>{formatCurrency(balanceToday, wallet.currency)}</strong> to
 			<strong>{formatCurrency(0, wallet.currency)}</strong>? A dated balance adjustment will preserve
 			your transaction history and can be deleted later to undo the reset.
 		</p>
@@ -1053,7 +1061,7 @@
 				{@const allWallets = await getWallets()}
 				<CoverOverageForm
 					{wallet}
-					{...coverRequest}
+					request={coverRequest}
 					wallets={allWallets}
 					onCovered={() => {
 						coverRequest = null;

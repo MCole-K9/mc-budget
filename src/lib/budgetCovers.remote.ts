@@ -4,11 +4,11 @@ import { error } from '@sveltejs/kit';
 import { getPb } from '$lib/server/db';
 import { computeWalletSummary } from '$lib/server/walletSummary';
 import { getExchangeRate } from '$lib/server/exchangeRates';
-import { createTransfer, deleteTransfer } from '$lib/server/transfers';
-import { deleteTransferWithCovers } from '$lib/server/budgetCovers';
+import { addTransferToBatch, deleteTransfer } from '$lib/server/transfers';
 import { WalletSchema, type Wallet } from '$lib/schemas/budget';
 import { getBudgetPeriodForDate } from '$lib/utils/dateRange';
-import { getCategoryBudgets, getEffectiveIncome } from '$lib/utils/budget';
+import { getCategoryBudgets } from '$lib/utils/budget';
+import { roundMoney } from '$lib/utils/format';
 import { getTransactions } from '$lib/transactions.remote';
 import { getWallet } from '$lib/wallets.remote';
 
@@ -37,7 +37,7 @@ export const getCategoryBudgetsForDate = query(
 		return {
 			period,
 			...range,
-			categories: getCategoryBudgets(wallet, summary, getEffectiveIncome(wallet, summary, range))
+			categories: getCategoryBudgets(wallet, summary, range, today)
 		};
 	}
 );
@@ -67,9 +67,11 @@ export const coverOverage = command(
 			error(400, 'Choose a different category to cover the overage');
 		}
 
-		const amount = Math.round(input.amount * 100) / 100;
+		const amount = roundMoney(input.amount, wallet.currency);
 		let sourceAmount = amount;
 		let transferId = '';
+		if (amount <= 0) error(400, 'Amount is too small for this currency');
+		const batch = pb.createBatch();
 
 		if (!sameWallet) {
 			// Units of the source currency per unit of this wallet's currency
@@ -77,9 +79,10 @@ export const coverOverage = command(
 			if (rate === null) {
 				error(503, `Could not get exchange rate from ${wallet.currency} to ${sourceWallet.currency}. Please try again later.`);
 			}
-			sourceAmount = rate === 1 ? amount : Math.round(amount * rate * 100) / 100;
+			sourceAmount = roundMoney(amount * rate, sourceWallet.currency);
+			if (sourceAmount <= 0) error(400, `Amount is too small in ${sourceWallet.currency}`);
 
-			const transfer = await createTransfer(pb, {
+			transferId = addTransferToBatch(batch, {
 				sourceWallet,
 				destWallet: wallet,
 				debitAmount: sourceAmount,
@@ -88,25 +91,19 @@ export const coverOverage = command(
 				debitDescription: `Covers ${category.name} overage in ${wallet.name}`,
 				creditDescription: `${category.name} overage covered from ${sourceWallet.name}`
 			});
-			transferId = transfer.transferId;
 		}
 
-		try {
-			await pb.collection('budget_covers').create({
-				wallet: wallet.id,
-				category: category.name,
-				amount,
-				source_wallet: sourceWallet.id,
-				source_category: sourceCategory.name,
-				source_amount: sourceAmount,
-				date: input.date,
-				transfer_id: transferId
-			}, { requestKey: null });
-		} catch (err) {
-			// Don't leave money moved without the cover that explains it
-			if (transferId) await deleteTransfer(pb, transferId);
-			throw err;
-		}
+		batch.collection('budget_covers').create({
+			wallet: wallet.id,
+			category: category.name,
+			amount,
+			source_wallet: sourceWallet.id,
+			source_category: sourceCategory.name,
+			source_amount: sourceAmount,
+			date: input.date,
+			transfer_id: transferId
+		});
+		await batch.send({ requestKey: null });
 
 		if (!sameWallet) {
 			refreshBalances(wallet.id);
@@ -126,7 +123,7 @@ export const removeBudgetCover = command(z.object({ id: z.string().min(1) }), as
 	const transferId = String(cover.transfer_id || '');
 
 	if (transferId && cover.source_wallet) {
-		const touchedWalletIds = await deleteTransferWithCovers(pb, transferId);
+		const touchedWalletIds = await deleteTransfer(pb, transferId);
 		for (const walletId of touchedWalletIds) refreshBalances(walletId);
 	} else {
 		await pb.collection('budget_covers').delete(id, { requestKey: null });

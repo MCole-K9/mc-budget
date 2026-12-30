@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { getWallets, getWallet } from '$lib/wallets.remote';
-	import { getReport } from '$lib/transactions.remote';
+	import { getArchivedWallets, getWallets, getWallet } from '$lib/wallets.remote';
+	import { getReport, getTransactionSummary } from '$lib/transactions.remote';
 	import { getFinancialSettings, getExchangeRates } from '$lib/settings.remote';
 	import { getStandardPeriodRange, formatShortDate, formatMonthLabel } from '$lib/utils/dateRange';
 	import AuthGuard from '$lib/components/AuthGuard.svelte';
@@ -12,6 +12,7 @@
 	import Card from '$lib/components/Card.svelte';
 	import Alert from '$lib/components/Alert.svelte';
 	import { formatCurrency } from '$lib/utils/format';
+	import { getCategoryBudgets } from '$lib/utils/budget';
 	import type { ChartConfiguration } from 'chart.js';
 
 	const PERIODS: { value: string; label: string }[] = [
@@ -28,7 +29,7 @@
 	let customStartDate = $state('');
 	let customEndDate = $state('');
 
-	const wallets = await getWallets();
+	const [wallets, archivedWallets] = await Promise.all([getWallets(), getArchivedWallets()]);
 	const { baseCurrency } = await getFinancialSettings();
 	const { rates } = await getExchangeRates(baseCurrency);
 
@@ -40,9 +41,12 @@
 
 	const dateRange = $derived(getDateRange(selectedPeriod));
 
-	const [walletData, report] = $derived(
+	const [walletData, walletSummary, report] = $derived(
 		await Promise.all([
 			selectedWalletId ? getWallet(selectedWalletId) : Promise.resolve(null),
+			selectedWalletId
+				? getTransactionSummary({ walletId: selectedWalletId, ...dateRange })
+				: Promise.resolve(null),
 			getReport({ walletId: selectedWalletId || undefined, ...dateRange })
 		])
 	);
@@ -74,12 +78,27 @@
 
 	const formatDate = formatShortDate;
 
+	// When multiple currencies are present, the charts convert all to base currency for a unified view
+	const chartCurrency = $derived(showConvertedTotal ? baseCurrency : primaryCurrency);
+
 	// ── Donut chart: spending by category ─────────────────────────────────────
+	const categorySpending = $derived.by(() => {
+		const totals: Record<string, { spent: number; color: string }> = {};
+		for (const [currency, categories] of Object.entries(report.byCategory)) {
+			if (!showConvertedTotal && currency !== primaryCurrency) continue;
+			const rate = showConvertedTotal ? rates[currency] : 1;
+			for (const [name, { spent, color }] of Object.entries(categories)) {
+				totals[name] ??= { spent: 0, color };
+				totals[name].spent += spent / rate;
+			}
+		}
+		return Object.entries(totals).sort((a, b) => b[1].spent - a[1].spent);
+	});
+
 	const donutConfig = $derived<ChartConfiguration<'doughnut'>>({
 		type: 'doughnut',
 		data: (() => {
-			const cats = report.byCategory[primaryCurrency] ?? {};
-			const entries = Object.entries(cats).sort((a, b) => b[1].spent - a[1].spent);
+			const entries = categorySpending;
 			return {
 				labels: entries.map(([name]) => name),
 				datasets: [{
@@ -100,7 +119,7 @@
 				},
 				tooltip: {
 					callbacks: {
-						label: (ctx) => ` ${formatCurrency(ctx.parsed, primaryCurrency)}`
+						label: (ctx) => ` ${formatCurrency(ctx.parsed, chartCurrency)}`
 					}
 				}
 			}
@@ -108,9 +127,6 @@
 	});
 
 	// ── Grouped bar: income vs expenses by month ───────────────────────────────
-	// When multiple currencies are present, convert all to base currency for a unified view.
-	const trendCurrency = $derived(showConvertedTotal ? baseCurrency : primaryCurrency);
-
 	const trendConfig = $derived<ChartConfiguration>({
 		type: 'bar',
 		data: (() => {
@@ -151,12 +167,12 @@
 				legend: { position: 'top', labels: { boxWidth: 12, padding: 12, font: { size: 12 } } },
 				tooltip: {
 					callbacks: {
-						label: (ctx) => ` ${ctx.dataset.label}: ${formatCurrency(ctx.parsed.y ?? 0, trendCurrency)}`
+						label: (ctx) => ` ${ctx.dataset.label}: ${formatCurrency(ctx.parsed.y ?? 0, chartCurrency)}`
 					}
 				}
 			},
 			scales: {
-				y: { beginAtZero: true, ticks: { callback: (v) => formatCurrency(Number(v), trendCurrency) } },
+				y: { beginAtZero: true, ticks: { callback: (v) => formatCurrency(Number(v), chartCurrency) } },
 				x: { grid: { display: false } }
 			}
 		}
@@ -164,11 +180,9 @@
 
 	// ── Horizontal bar: budget vs actual (wallet only) ─────────────────────────
 	const budgetVsActualConfig = $derived<ChartConfiguration | null>(
-		walletData ? (() => {
-			const spendingInPeriod = report.byCurrency[walletData.currency] ?? { income: 0, expense: 0 };
-			const periodIncome = spendingInPeriod.income;
-			const isFixed = walletData.budget_type === 'fixed';
-			const cats = walletData.categories;
+		walletData && walletSummary ? (() => {
+			// Same budgets as the wallet page, including covers, transfers and carried money
+			const cats = getCategoryBudgets(walletData, walletSummary, dateRange);
 			return {
 				type: 'bar',
 				data: {
@@ -176,7 +190,7 @@
 					datasets: [
 						{
 							label: 'Budget',
-							data: cats.map(c => isFixed ? (c.fixedAmount ?? 0) : (periodIncome * c.percentage) / 100),
+							data: cats.map(c => c.allocated),
 							backgroundColor: cats.map(c => c.color + '44'),
 							borderColor: cats.map(c => c.color),
 							borderWidth: 1,
@@ -184,7 +198,7 @@
 						},
 						{
 							label: 'Spent',
-							data: cats.map(c => report.byCategory[walletData.currency]?.[c.name]?.spent ?? 0),
+							data: cats.map(c => c.spent),
 							backgroundColor: cats.map(c => c.color + 'aa'),
 							borderColor: cats.map(c => c.color),
 							borderWidth: 1,
@@ -212,7 +226,7 @@
 		})() : null
 	);
 
-	const hasSpending = $derived(Object.keys(report.byCategory[primaryCurrency] ?? {}).length > 0);
+	const hasSpending = $derived(categorySpending.length > 0);
 	const hasMonthlyData = $derived(Object.keys(report.byMonth).length > 0);
 </script>
 
@@ -234,6 +248,13 @@
 					{#each wallets as w (w.id)}
 						<option value={w.id}>{w.name}</option>
 					{/each}
+					{#if archivedWallets.length > 0}
+						<optgroup label="Archived">
+							{#each archivedWallets as w (w.id)}
+								<option value={w.id}>{w.name}</option>
+							{/each}
+						</optgroup>
+					{/if}
 				</select>
 			</label>
 		{/snippet}
@@ -277,7 +298,7 @@
 				{#if ratesMissing}
 					<Alert type="warning">
 						Exchange rates are unavailable right now, so totals are not combined into {baseCurrency}.
-						The monthly trend shows {primaryCurrency} only.
+						The charts show {primaryCurrency} only, and the top expenses are not converted.
 					</Alert>
 				{/if}
 			</div>
@@ -286,7 +307,7 @@
 		<!-- Charts row: Donut + Budget vs Actual -->
 		{#if hasSpending}
 			<div class={['grid grid-cols-1 gap-4', budgetVsActualConfig && 'lg:grid-cols-2']}>
-				<Card title="Spending by category" subtitle={primaryCurrency}>
+				<Card title="Spending by category" subtitle={chartCurrency}>
 					<div class="mx-auto flex max-w-sm items-center justify-center">
 						<ChartCanvas config={donutConfig} class="max-h-72" />
 					</div>
@@ -302,7 +323,7 @@
 
 		<!-- Income vs Expenses by Month -->
 		{#if hasMonthlyData}
-			<Card title="Income vs expenses" subtitle="By month · {trendCurrency}">
+			<Card title="Income vs expenses" subtitle="By month · {chartCurrency}">
 				<ChartCanvas config={trendConfig} class="max-h-72" />
 			</Card>
 		{/if}

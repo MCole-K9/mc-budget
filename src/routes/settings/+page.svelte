@@ -15,7 +15,7 @@
 		updatePrivateInstance,
 		type ManagedAccount
 	} from '$lib/settings.remote';
-	import { AI_PROVIDERS, PROVIDER_LABELS, PROVIDER_MODELS } from '$lib/settings';
+	import { AI_PROVIDERS, CURRENCIES, PROVIDER_LABELS, PROVIDER_MODELS } from '$lib/settings';
 	import type { AiProvider } from '$lib/settings';
 	import AuthGuard from '$lib/components/AuthGuard.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
@@ -37,7 +37,7 @@
 				: Promise.resolve([] as ManagedAccount[])
 		]);
 	const isAdmin = initial.isAdmin;
-	let baseCurrencyInput = $state(initBase);
+	let baseCurrencyInput = $state<string>(initBase);
 	let savingBase = $state(false);
 	let baseSaved = $state(false);
 
@@ -72,10 +72,9 @@
 	}
 
 	async function handleSaveBaseCurrency() {
-		if (baseCurrencyInput.trim().length !== 3) return;
 		savingBase = true;
 		try {
-			await setBaseCurrency(baseCurrencyInput.trim().toUpperCase());
+			await setBaseCurrency(baseCurrencyInput);
 			baseSaved = true;
 			setTimeout(() => {
 				baseSaved = false;
@@ -277,17 +276,15 @@
 				'Used to combine totals in reports. Exchange rates come from open.er-api.com (free, cached for 1 hour).'
 			)}
 			<div class="flex items-center gap-2">
-				<input
-					type="text"
-					maxlength="3"
-					class="input w-24 font-semibold tracking-widest uppercase"
-					aria-label="Base currency code"
-					bind:value={baseCurrencyInput}
-					oninput={() => (baseCurrencyInput = baseCurrencyInput.toUpperCase())}
-					onkeydown={(e) => e.key === 'Enter' && handleSaveBaseCurrency()}
-				/>
+				<select class="select w-64" aria-label="Base currency" bind:value={baseCurrencyInput}>
+					{#if !CURRENCIES.some((c) => c.value === initBase)}
+						<option value={initBase}>{initBase}</option>
+					{/if}
+					{#each CURRENCIES as c (c.value)}
+						<option value={c.value}>{c.label}</option>
+					{/each}
+				</select>
 				<Button
-					disabled={baseCurrencyInput.length !== 3}
 					loading={savingBase}
 					onclick={handleSaveBaseCurrency}
 				>

@@ -19,6 +19,9 @@
 	}: Props = $props();
 
 	const total = $derived(calculateCategoryTotal(categories));
+
+	/** Up to 3 decimals, so 99.995% isn't shown as 100% */
+	const formatPercent = (n: number) => `${Number(n.toFixed(3))}%`;
 	const isValid = $derived(validateCategories(categories, budgetType).valid);
 
 	const defaultColors = [
@@ -78,7 +81,7 @@
 			<div class="mb-1.5 flex items-center justify-between text-sm">
 				<span class="text-base-content/60">Allocated</span>
 				<span class={['font-semibold tabular-nums', isValid ? 'text-success' : 'text-error']}>
-					{total.toFixed(1)}% of 100%
+					{formatPercent(total)} of 100%
 				</span>
 			</div>
 			<div class="flex h-2 gap-0.5 overflow-hidden rounded-full bg-base-200">
@@ -93,8 +96,8 @@
 			{#if !isValid}
 				<p class="mt-2 text-xs text-error">
 					{total > 100
-						? `Over by ${(total - 100).toFixed(1)}% — categories must total exactly 100%`
-						: `${(100 - total).toFixed(1)}% left to allocate — categories must total exactly 100%`}
+						? `Over by ${formatPercent(total - 100)} — categories must total exactly 100%`
+						: `${formatPercent(100 - total)} left to allocate — categories must total exactly 100%`}
 				</p>
 			{/if}
 		</div>

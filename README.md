@@ -56,7 +56,7 @@ Ready-made images are published with each release, for Intel/AMD and ARM machine
 
 **Using it from other devices:** sign-in works on `localhost` or over HTTPS, so put the app behind an HTTPS reverse proxy and set `ORIGIN` in `.env` to its address, for example `ORIGIN=https://budget.example.com`. Port 8090 is the database admin; don't open it to the internet.
 
-**Receipt pictures:** they load straight from PocketBase, so they only open if `PUBLIC_POCKETBASE_URL` in `.env` is an address that both your browser and the app container can reach ([#3](https://github.com/MCole-K9/mc-budget/issues/3)).
+**Receipt pictures:** the app loads them from PocketBase and shows them only to their owner, so your browser doesn't need to reach PocketBase.
 
 **Updating:** `docker compose pull && docker compose up -d`. Your data stays in the `pb_data` volume; `docker compose down -v` deletes it.
 
@@ -115,14 +115,14 @@ Without `SECRETS_KEY`, saving an AI key fails. Keys saved before this setting ex
 
 ### 3. Set Up PocketBase
 
-1. Copy the migrations folder to your PocketBase directory:
+1. Copy the migrations and hooks folders to your PocketBase directory:
    ```bash
-   cp -r pb_migrations /path/to/pocketbase/
+   cp -r pb_migrations pb_hooks /path/to/pocketbase/
    ```
 
    On Windows PowerShell:
    ```powershell
-   Copy-Item -Recurse pb_migrations C:\path\to\pocketbase\
+   Copy-Item -Recurse pb_migrations, pb_hooks C:\path\to\pocketbase\
    ```
 
 2. Run PocketBase (migrations apply automatically):

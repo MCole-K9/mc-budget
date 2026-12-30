@@ -24,6 +24,8 @@
 	$effect(() => {
 		// Re-create the chart when the theme changes so text and gridlines stay legible
 		void theme.current;
+		// Read before the import: values first read inside the callback aren't tracked
+		const currentConfig = config;
 		if (!canvas) return;
 		let chart: import('chart.js').Chart | undefined;
 		let cancelled = false;
@@ -32,7 +34,7 @@
 			Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
 			Chart.defaults.color = cssColor('--color-base-content', 0.6);
 			Chart.defaults.borderColor = cssColor('--color-base-content', 0.08);
-			chart = new Chart(canvas, config);
+			chart = new Chart(canvas, currentConfig);
 		});
 		return () => {
 			cancelled = true;
