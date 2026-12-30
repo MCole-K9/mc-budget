@@ -298,7 +298,7 @@
 				{#if ratesMissing}
 					<Alert type="warning">
 						Exchange rates are unavailable right now, so totals are not combined into {baseCurrency}.
-						The charts show {primaryCurrency} only.
+						The charts show {primaryCurrency} only, and the top expenses are not converted.
 					</Alert>
 				{/if}
 			</div>

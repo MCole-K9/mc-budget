@@ -1,6 +1,7 @@
 import type PocketBase from 'pocketbase';
 import { TransactionSchema, type Wallet } from '$lib/schemas/budget';
 import { walletChange } from '$lib/utils/balance';
+import { ifUnchanged } from './transactionQueries';
 
 type Batch = ReturnType<PocketBase['createBatch']>;
 
@@ -58,7 +59,7 @@ export async function deleteTransfer(pb: PocketBase, transferId: string): Promis
 	const batch = pb.createBatch();
 	for (const cover of covers) batch.collection('budget_covers').delete(cover.id);
 	for (const tx of transactions) {
-		batch.collection('transactions').delete(tx.id);
+		batch.collection('transactions').delete(tx.id, ifUnchanged({ amount: tx.amount }));
 		batch.collection('wallets').update(tx.wallet, walletChange(tx.amount, 0));
 	}
 	await batch.send({ requestKey: null });

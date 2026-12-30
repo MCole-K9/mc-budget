@@ -115,14 +115,14 @@ Without `SECRETS_KEY`, saving an AI key fails. Keys saved before this setting ex
 
 ### 3. Set Up PocketBase
 
-1. Copy the migrations folder to your PocketBase directory:
+1. Copy the migrations and hooks folders to your PocketBase directory:
    ```bash
-   cp -r pb_migrations /path/to/pocketbase/
+   cp -r pb_migrations pb_hooks /path/to/pocketbase/
    ```
 
    On Windows PowerShell:
    ```powershell
-   Copy-Item -Recurse pb_migrations C:\path\to\pocketbase\
+   Copy-Item -Recurse pb_migrations, pb_hooks C:\path\to\pocketbase\
    ```
 
 2. Run PocketBase (migrations apply automatically):

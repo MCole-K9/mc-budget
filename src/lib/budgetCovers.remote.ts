@@ -70,6 +70,7 @@ export const coverOverage = command(
 		const amount = roundMoney(input.amount, wallet.currency);
 		let sourceAmount = amount;
 		let transferId = '';
+		if (amount <= 0) error(400, 'Amount is too small for this currency');
 		const batch = pb.createBatch();
 
 		if (!sameWallet) {
@@ -79,6 +80,7 @@ export const coverOverage = command(
 				error(503, `Could not get exchange rate from ${wallet.currency} to ${sourceWallet.currency}. Please try again later.`);
 			}
 			sourceAmount = roundMoney(amount * rate, sourceWallet.currency);
+			if (sourceAmount <= 0) error(400, `Amount is too small in ${sourceWallet.currency}`);
 
 			transferId = addTransferToBatch(batch, {
 				sourceWallet,

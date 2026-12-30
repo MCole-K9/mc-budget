@@ -1,5 +1,8 @@
 /// <reference path="../pb_data/types.d.ts" />
 
+// Most entries one schedule creates per run. A longer backlog continues on the next run.
+const MAX_PER_RUN = 24;
+
 const pad = (n) => String(n).padStart(2, "0");
 
 /** The schedule's day in the month `offset` months after `ymd` (days are 1-28, so always valid). */
@@ -16,11 +19,11 @@ function initialDate(app, schedule, today, day) {
     const thisMonth = occurrence(today, 0, day);
     const latest = app.findRecordsByFilter(
         "transactions",
-        "recurring_source_id = {:id}",
+        "recurring_source_id = {:id} && wallet = {:wallet}",
         "-date",
         1,
         0,
-        { id: schedule.id }
+        { id: schedule.id, wallet: schedule.getString("wallet") }
     );
     if (latest.length === 0) return thisMonth;
     const afterLatest = occurrence(latest[0].getString("date"), 1, day);
@@ -47,7 +50,7 @@ function createRecurringTransactions(app, now) {
                 const saved = schedule.getString("next_date");
                 let next = saved || initialDate(txApp, schedule, today, day);
                 let added = 0;
-                for (; next <= today; next = occurrence(next, 1, day)) {
+                for (; next <= today && added < MAX_PER_RUN; next = occurrence(next, 1, day)) {
                     if (!runs) continue;
                     const copy = new Record(txApp.findCollectionByNameOrId("transactions"));
                     copy.set("wallet", wallet.id);

@@ -21,7 +21,7 @@
 	import Input from './Input.svelte';
 	import Button from './Button.svelte';
 	import Alert from './Alert.svelte';
-	import { formatCurrency } from '$lib/utils/format';
+	import { formatCurrency, roundMoney } from '$lib/utils/format';
 
 	interface Props {
 		wallet: Wallet;
@@ -50,7 +50,7 @@
 		untrack(() => (ownOptions.length > 0 ? wallet.id : (otherWallets[0]?.id ?? wallet.id)))
 	);
 	let sourceCategory = $state(ownOptions[0]?.name ?? '');
-	let amount = $state<number | ''>(Math.round(overage * 100) / 100);
+	let amount = $state<number | ''>(untrack(() => roundMoney(overage, wallet.currency)));
 	let submitting = $state(false);
 	let error = $state('');
 

@@ -86,14 +86,6 @@ export const deleteWallet = command(z.string(), async (id) => {
 	return { success: true };
 });
 
-export const updateWalletBalance = command(
-	z.object({ id: z.string(), balance: z.number().min(0, 'Balance cannot be negative') }),
-	async ({ id, balance }) => {
-		const record = await getPb().collection('wallets').update(id, { balance });
-		return WalletSchema.parse(record);
-	}
-);
-
 export const updateWalletPrefs = command(UpdateWalletPrefsInputSchema, async ({ id, default_period, saved_periods, cycle_start_day, carry_forward }) => {
 	const record = await getPb().collection('wallets').update(id, {
 		...(default_period !== undefined && { default_period }),
@@ -144,7 +136,7 @@ export const recalculateBalance = command(z.string(), async (walletId) => {
 		.update(
 			walletId,
 			{ balance: newBalance, total_funded: newTotalFunded },
-			ifUnchanged({ balance: wallet.balance })
+			ifUnchanged({ updated: wallet.updated })
 		);
 	const [updated] = await batch.send({ requestKey: null });
 	getWallet(walletId).refresh();

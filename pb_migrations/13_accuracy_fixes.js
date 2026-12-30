@@ -31,6 +31,7 @@ migrate(
 		for (const wallet of app.findRecordsByFilter('wallets', "budget_type != 'fixed'", '', 0, 0)) {
 			const categories = JSON.parse(wallet.getString('categories') || '[]');
 			if (!Array.isArray(categories) || categories.length !== 1) continue;
+			if (categories[0]?.percentage !== 100) continue;
 			wallet.set('carry_forward', true);
 			app.save(wallet);
 		}

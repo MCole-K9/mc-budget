@@ -13,7 +13,7 @@ import { getOpeningBalances } from '$lib/server/openingBalances';
 import { getTotalsAfter, ifUnchanged, transactionFilter } from '$lib/server/transactionQueries';
 import { deleteTransfer } from '$lib/server/transfers';
 import { getBaseCurrency } from '$lib/server/userSettings';
-import { getWallet } from '$lib/wallets.remote';
+import { getUpcomingTotals, getWallet } from '$lib/wallets.remote';
 
 export const getTransactions = query(z.string().min(1), async (walletId) => {
 	const pb = getPb();
@@ -307,6 +307,7 @@ export const createTransaction = form(CreateTransactionFormSchema, async (input)
 	const [created] = await batch.send({ requestKey: null });
 
 	getTransactions(input.walletId).refresh();
+	getUpcomingTotals(input.today).refresh();
 	getWallet(input.walletId).refresh();
 
 	return TransactionSchema.parse(created.body);
@@ -325,8 +326,9 @@ export const resetWalletBalance = command(ResetWalletBalanceSchema, async ({ wal
 
 	// Transactions dated later still apply after the reset
 	const upcoming = await getTotalsAfter(pb, date, walletId);
-	const balance = balanceAsOf(wallet, upcoming);
-	if (balance === 0) return { success: true, adjustment: null };
+	if (balanceAsOf(wallet, upcoming) === 0) return { success: true, adjustment: null };
+	// Not rounded: older balances can hold fractions that the currency doesn't show
+	const balance = wallet.balance - (upcoming[walletId] ?? 0);
 
 	const batch = pb.createBatch();
 	batch.collection('transactions').create({
@@ -339,7 +341,8 @@ export const resetWalletBalance = command(ResetWalletBalanceSchema, async ({ wal
 	});
 	batch
 		.collection('wallets')
-		.update(walletId, walletChange(0, -balance, true), ifUnchanged({ balance: wallet.balance }));
+		// Every transaction change updates the wallet, even one that only moves a date
+		.update(walletId, walletChange(0, -balance, true), ifUnchanged({ updated: wallet.updated }));
 	const [created] = await batch.send({ requestKey: null });
 	const adjustment = TransactionSchema.parse(created.body);
 
@@ -367,7 +370,11 @@ export const updateTransaction = command(UpdateTransactionInputSchema, async (in
 		await pb.collection('wallets').getOne(input.walletId, { requestKey: null })
 	);
 
-	const amount = roundMoney(input.amount, wallet.currency);
+	// Keep an older amount as it is when only other fields change
+	const amount =
+		input.amount === Math.abs(existing.amount)
+			? input.amount
+			: roundMoney(input.amount, wallet.currency);
 	if (amount === 0) throw new Error('Amount is too small for this currency');
 	const finalAmount = input.isExpense ? -amount : amount;
 	const finalCategory = input.isExpense
