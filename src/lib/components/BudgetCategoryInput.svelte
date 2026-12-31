@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { BudgetCategory } from '$lib/types/budget';
+	import type { BudgetCategory } from '#lib/types/budget.ts';
 	import Icon from './Icon.svelte';
 
 	interface Props {

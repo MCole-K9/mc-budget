@@ -2,7 +2,11 @@ import { randomBytes } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockEnv: Record<string, string | undefined> = {};
-vi.mock('$env/dynamic/private', () => ({ env: mockEnv }));
+vi.mock('$app/env/private', () => ({
+	get SECRETS_KEY() {
+		return mockEnv.SECRETS_KEY;
+	}
+}));
 
 const { decryptSecret, encryptSecret, readStoredSecret } = await import('./secrets');
 

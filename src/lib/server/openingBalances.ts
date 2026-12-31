@@ -1,7 +1,7 @@
 import type PocketBase from 'pocketbase';
 import type { RecordModel } from 'pocketbase';
-import { getOpeningDate } from '$lib/utils/budget';
-import { isDateInRange, type DateRange } from '$lib/utils/dateRange';
+import { getOpeningDate } from '#lib/utils/budget.ts';
+import { isDateInRange, type DateRange } from '#lib/utils/dateRange.ts';
 
 /** Date of the wallet's earliest transaction, or '' when it has none. */
 export async function getFirstTransactionDate(pb: PocketBase, walletId: string): Promise<string> {

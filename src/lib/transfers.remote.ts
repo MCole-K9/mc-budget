@@ -1,12 +1,10 @@
 import { form } from '$app/server';
 import { invalid } from '@sveltejs/kit';
-import { getPb } from '$lib/server/db';
-import { WalletSchema, TransactionSchema, TransferFormSchema } from '$lib/schemas/budget';
-import { getExchangeRate } from '$lib/server/exchangeRates';
-import { addTransferToBatch } from '$lib/server/transfers';
-import { roundMoney } from '$lib/utils/format';
-import { getTransactions } from '$lib/transactions.remote';
-import { getWallet, getWallets } from '$lib/wallets.remote';
+import { getPb } from '#lib/server/db.ts';
+import { WalletSchema, TransactionSchema, TransferFormSchema } from '#lib/schemas/budget.ts';
+import { getExchangeRate } from '#lib/server/exchangeRates.ts';
+import { addTransferToBatch } from '#lib/server/transfers.ts';
+import { roundMoney } from '#lib/utils/format.ts';
 
 export const transferBetweenWallets = form(TransferFormSchema, async (input) => {
 	if (input.sourceWalletId === input.destWalletId) {
@@ -53,9 +51,6 @@ export const transferBetweenWallets = form(TransferFormSchema, async (input) => 
 	});
 	const [debit, credit] = await batch.send({ requestKey: null });
 
-	getTransactions(input.sourceWalletId).refresh();
-	getWallet(input.sourceWalletId).refresh();
-	getWallets().refresh();
-
+	// No refresh here: a form without one makes SvelteKit refresh every query on the page
 	return { debit: TransactionSchema.parse(debit.body), credit: TransactionSchema.parse(credit.body) };
 });

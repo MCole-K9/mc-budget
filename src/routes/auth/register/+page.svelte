@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { register } from '$lib/auth.remote';
+	import { register } from '#lib/auth.remote.ts';
 	import { resolve } from '$app/paths';
-	import Button from '$lib/components/Button.svelte';
-	import Alert from '$lib/components/Alert.svelte';
-	import Icon from '$lib/components/Icon.svelte';
+	import Button from '#lib/components/Button.svelte';
+	import Alert from '#lib/components/Alert.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 
 	const registerForm = register;
 </script>
@@ -72,9 +72,9 @@
 			</div>
 
 			<div class="space-y-1.5">
-				<label class="text-sm font-medium text-base-content/80" for="passwordConfirm"
-					>Confirm password</label
-				>
+				<label class="text-sm font-medium text-base-content/80" for="passwordConfirm">
+					Confirm password
+				</label>
 				<input
 					{...registerForm.fields._passwordConfirm.as('password')}
 					id="passwordConfirm"

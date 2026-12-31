@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { query, command } from '$app/server';
-import { getPb } from '$lib/server/db';
-import { BudgetPresetSchema, BudgetCategoriesSchema } from '$lib/schemas/budget';
+import { getPb } from '#lib/server/db.ts';
+import { BudgetPresetSchema, BudgetCategoriesSchema } from '#lib/schemas/budget.ts';
 
 export const getPresets = query(async () => {
 	const records = await getPb().collection('presets').getFullList({ sort: 'name' });

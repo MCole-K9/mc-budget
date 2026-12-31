@@ -1,5 +1,5 @@
 import type PocketBase from 'pocketbase';
-import type { CoverNote, WalletSummary } from '$lib/utils/budget';
+import type { CoverNote, WalletSummary } from '#lib/utils/budget.ts';
 import { getFirstTransactionDate } from './openingBalances';
 import { dateFilter, getTotalsAfter, transactionFilter } from './transactionQueries';
 

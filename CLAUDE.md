@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-MC Budget is a personal finance application for managing wallets with fixed budget allocations. Built with SvelteKit 2, Svelte 5 (runes), TailwindCSS v4, DaisyUI v5, PocketBase, and Zod v4.
+MC Budget is a personal finance application for managing wallets with fixed budget allocations. Built with SvelteKit 3, Svelte 5 (runes), TailwindCSS v4, DaisyUI v5, PocketBase, and Zod v4.
 
 **This project uses experimental Svelte/SvelteKit features:**
 
@@ -50,7 +50,7 @@ Remote functions run on the server but can be called from client components. The
 // src/lib/wallets.remote.ts
 import { z } from 'zod';
 import { query, command } from '$app/server';
-import { WalletSchema, CreateWalletInputSchema } from '$lib/schemas/budget';
+import { WalletSchema, CreateWalletInputSchema } from '#lib/schemas/budget.ts';
 
 // No arguments - just async function
 export const getWallets = query(async () => {
@@ -74,7 +74,7 @@ export const createWallet = command(CreateWalletInputSchema, async (input) => {
 
 ```svelte
 <script lang="ts">
-	import { login } from '$lib/auth.remote';
+	import { login } from '#lib/auth.remote.ts';
 
 	const loginForm = login;
 
@@ -103,10 +103,10 @@ With `experimental.async: true`, use top-level `await` in the script block for m
 
 ```svelte
 <script lang="ts">
-	import { getWallets } from '$lib/wallets.remote';
+	import { getWallets } from '#lib/wallets.remote.ts';
 
 	// Top-level await - component suspends until resolved
-	const wallets = await getWallets();
+	const wallets = $derived(await getWallets());
 </script>
 
 {#each wallets as wallet}
@@ -118,7 +118,7 @@ For secondary async operations or when you need loading/error states in the temp
 
 ```svelte
 <svelte:boundary>
-	{@const data = await fetchData()}
+	{const data = $derived(await fetchData())}
 	<div>{data.name}</div>
 
 	{#snippet pending()}
@@ -130,6 +130,8 @@ For secondary async operations or when you need loading/error states in the temp
 	{/snippet}
 </svelte:boundary>
 ```
+
+**Refresh after a change:** SvelteKit 3 keeps query results in the browser until garbage collection. After a command or form changes data, call `refreshAll()` (or `goto(path, { refreshAll: true })`) on the client, or `someQuery().refresh()` in the command. To read fresh data in an event handler directly after a save, use a `command`; an awaited query can return the old result. The root layout refreshes on each page change. `patches/` holds a one-line SvelteKit fix for https://github.com/sveltejs/kit/issues/18002; remove it, and the exact version pin, when a release fixes that issue. Use `$derived(await someQuery())`, not a plain `const x = await someQuery()`: a plain copy can keep the old value.
 
 **Prefer top-level await in script** for main page resources - it's cleaner and the component simply suspends until data is ready.
 
@@ -245,7 +247,8 @@ migrate(
 
 | File                         | Purpose                       |
 | ---------------------------- | ----------------------------- |
-| `svelte.config.js`           | Experimental features enabled |
+| `vite.config.ts`             | Experimental features enabled |
+| `src/env.ts`                 | Environment variables         |
 | `src/lib/schemas/budget.ts`  | All Zod schemas               |
 | `src/lib/*.remote.ts`        | Remote functions              |
 | `src/lib/server/db.ts`       | Server-side PocketBase client |
@@ -260,7 +263,7 @@ migrate(
 | `transactions.remote.ts` | getTransactions, createTransaction, deleteTransaction |
 | `presets.remote.ts`      | getPresets (prerendered), getPreset                   |
 | `auth.remote.ts`         | login (form), register (form), logout, refreshAuth    |
-| `budgetCovers.remote.ts` | getCategoryBudgetsForDate, coverOverage, removeBudgetCover |
+| `budgetCovers.remote.ts` | getCategoryBudgetsForDate, checkCategoryBudgets, coverOverage, removeBudgetCover |
 
 ## Validation Rules
 
@@ -308,6 +311,7 @@ bun run test:e2e   # Playwright E2E tests
 ## Environment
 
 - `PUBLIC_POCKETBASE_URL` - PocketBase server URL (default: http://127.0.0.1:8090)
+- Declare each variable in `src/env.ts`, then import it from `$app/env/private` or `$app/env/public`.
 
 ---
 

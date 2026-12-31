@@ -1,7 +1,7 @@
 <script lang="ts" generics="T extends { id: string; date: string }">
 	import type { Snippet } from 'svelte';
-	import { groupByDate } from '$lib/utils/format';
-	import { formatRelativeDate } from '$lib/utils/dateRange';
+	import { groupByDate } from '#lib/utils/format.ts';
+	import { formatRelativeDate } from '#lib/utils/dateRange.ts';
 
 	interface Props {
 		items: T[];

@@ -1,19 +1,19 @@
 import { z } from 'zod';
 import { query, command, form } from '$app/server';
 import { invalid } from '@sveltejs/kit';
-import { getPb } from '$lib/server/db';
-import { computeWalletSummary } from '$lib/server/walletSummary';
-import { TransactionSchema, WalletSchema, UpdateTransactionInputSchema } from '$lib/schemas/budget';
-import { roundMoney } from '$lib/utils/format';
-import { balanceAsOf, walletChange } from '$lib/utils/balance';
-import { rankExpenses } from '$lib/utils/budget';
-import { getFirstRecurrence } from '$lib/utils/dateRange';
-import { fetchRates } from '$lib/server/exchangeRates';
-import { getOpeningBalances } from '$lib/server/openingBalances';
-import { getTotalsAfter, ifUnchanged, transactionFilter } from '$lib/server/transactionQueries';
-import { deleteTransfer } from '$lib/server/transfers';
-import { getBaseCurrency } from '$lib/server/userSettings';
-import { getUpcomingTotals, getWallet } from '$lib/wallets.remote';
+import { getPb } from '#lib/server/db.ts';
+import { computeWalletSummary } from '#lib/server/walletSummary.ts';
+import { TransactionSchema, WalletSchema, UpdateTransactionInputSchema } from '#lib/schemas/budget.ts';
+import { roundMoney } from '#lib/utils/format.ts';
+import { balanceAsOf, walletChange } from '#lib/utils/balance.ts';
+import { rankExpenses } from '#lib/utils/budget.ts';
+import { getFirstRecurrence } from '#lib/utils/dateRange.ts';
+import { fetchRates } from '#lib/server/exchangeRates.ts';
+import { getOpeningBalances } from '#lib/server/openingBalances.ts';
+import { getTotalsAfter, ifUnchanged, transactionFilter } from '#lib/server/transactionQueries.ts';
+import { deleteTransfer } from '#lib/server/transfers.ts';
+import { getBaseCurrency } from '#lib/server/userSettings.ts';
+import { getWallet } from '#lib/wallets.remote.ts';
 
 export const getTransactions = query(z.string().min(1), async (walletId) => {
 	const pb = getPb();
@@ -306,10 +306,7 @@ export const createTransaction = form(CreateTransactionFormSchema, async (input)
 	}
 	const [created] = await batch.send({ requestKey: null });
 
-	getTransactions(input.walletId).refresh();
-	getUpcomingTotals(input.today).refresh();
-	getWallet(input.walletId).refresh();
-
+	// No refresh here: a form without one makes SvelteKit refresh every query on the page
 	return TransactionSchema.parse(created.body);
 });
 
@@ -346,7 +343,6 @@ export const resetWalletBalance = command(ResetWalletBalanceSchema, async ({ wal
 	const [created] = await batch.send({ requestKey: null });
 	const adjustment = TransactionSchema.parse(created.body);
 
-	getTransactions(walletId).refresh();
 	getWallet(walletId).refresh();
 	return { success: true, adjustment };
 });
@@ -406,7 +402,6 @@ export const updateTransaction = command(UpdateTransactionInputSchema, async (in
 		.update(input.walletId, walletChange(existing.amount, finalAmount));
 	const [updated] = await batch.send({ requestKey: null });
 
-	getTransactions(input.walletId).refresh();
 	getWallet(input.walletId).refresh();
 
 	return TransactionSchema.parse(updated.body);
@@ -429,7 +424,6 @@ export const deleteTransaction = command(
 			const touchedWalletIds = await deleteTransfer(pb, transaction.transfer_id);
 
 			for (const walletIdToRefresh of touchedWalletIds) {
-				getTransactions(walletIdToRefresh).refresh();
 				getWallet(walletIdToRefresh).refresh();
 			}
 
@@ -443,7 +437,6 @@ export const deleteTransaction = command(
 			.update(transaction.wallet, walletChange(transaction.amount, 0, transaction.balance_adjustment));
 		await batch.send({ requestKey: null });
 
-		getTransactions(transaction.wallet).refresh();
 		getWallet(transaction.wallet).refresh();
 		return { success: true };
 	}

@@ -14,35 +14,37 @@
 		setBaseCurrency,
 		updatePrivateInstance,
 		type ManagedAccount
-	} from '$lib/settings.remote';
-	import { AI_PROVIDERS, CURRENCIES, PROVIDER_LABELS, PROVIDER_MODELS } from '$lib/settings';
-	import type { AiProvider } from '$lib/settings';
-	import AuthGuard from '$lib/components/AuthGuard.svelte';
-	import PageHeader from '$lib/components/PageHeader.svelte';
-	import Button from '$lib/components/Button.svelte';
-	import Alert from '$lib/components/Alert.svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import Icon, { type IconName } from '$lib/components/Icon.svelte';
+	} from '#lib/settings.remote.ts';
+	import { AI_PROVIDERS, CURRENCIES, PROVIDER_LABELS, PROVIDER_MODELS } from '#lib/settings.ts';
+	import type { AiProvider } from '#lib/settings.ts';
+	import AuthGuard from '#lib/components/AuthGuard.svelte';
+	import PageHeader from '#lib/components/PageHeader.svelte';
+	import Button from '#lib/components/Button.svelte';
+	import Alert from '#lib/components/Alert.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 
-	const initial = await getAiSettings();
-	const [{ baseCurrency: initBase }, userAi, initialPendingAccounts, initialApprovedAccounts] =
-		await Promise.all([
-			getFinancialSettings(),
-			getUserAiSettings(),
-			initial.isAdmin && initial.isPrivateInstance
-				? getPendingAccounts()
-				: Promise.resolve([] as ManagedAccount[]),
-			initial.isAdmin && initial.isPrivateInstance
-				? getApprovedAccounts()
-				: Promise.resolve([] as ManagedAccount[])
-		]);
-	const isAdmin = initial.isAdmin;
-	let baseCurrencyInput = $state<string>(initBase);
+	const initial = $derived(await getAiSettings());
+	const [{ baseCurrency }, userAi, pendingAccounts, approvedAccounts] =
+		$derived(
+			await Promise.all([
+				getFinancialSettings(),
+				getUserAiSettings(),
+				initial.isAdmin && initial.isPrivateInstance
+					? getPendingAccounts()
+					: Promise.resolve([] as ManagedAccount[]),
+				initial.isAdmin && initial.isPrivateInstance
+					? getApprovedAccounts()
+					: Promise.resolve([] as ManagedAccount[])
+			])
+		);
+	const isAdmin = $derived(initial.isAdmin);
+	let baseCurrencyInput = $derived<string>(baseCurrency);
 	let savingBase = $state(false);
 	let baseSaved = $state(false);
 
-	let activeProvider = $state(initial.activeProvider);
-	let configured = $state({ ...initial.keys });
+	const activeProvider = $derived(initial.activeProvider);
+	const configured = $derived(initial.keys);
 
 	// Per-provider state
 	let keys = $state<Record<AiProvider, string>>({ anthropic: '', openai: '', google: '' });
@@ -58,7 +60,6 @@
 		saved = null;
 		try {
 			await saveProviderKey({ provider, apiKey: keys[provider].trim() });
-			configured[provider] = true;
 			saved = provider;
 			keys[provider] = '';
 			setTimeout(() => {
@@ -89,7 +90,6 @@
 		errors[provider] = '';
 		try {
 			await setActiveProvider({ provider });
-			activeProvider = provider;
 		} catch (err) {
 			errors[provider] = err instanceof Error ? err.message : 'Failed to set provider';
 		} finally {
@@ -98,7 +98,7 @@
 	}
 
 	// Personal API key state
-	let userConfigured = $state({ ...userAi.keys });
+	const userConfigured = $derived(userAi.keys);
 	let userKeys = $state<Record<AiProvider, string>>({ anthropic: '', openai: '', google: '' });
 	let userSaving = $state<AiProvider | null>(null);
 	let userClearing = $state<AiProvider | null>(null);
@@ -114,13 +114,11 @@
 				: { label: 'Off', badge: 'badge-ghost' }
 	);
 
-	let pendingAccounts = $state<ManagedAccount[]>(initialPendingAccounts);
-	let approvedAccounts = $state<ManagedAccount[]>(initialApprovedAccounts);
 	let approvingAccountId = $state<string | null>(null);
 	let accountToRevoke = $state<ManagedAccount | null>(null);
 	let revokingAccountId = $state<string | null>(null);
 	let approvalError = $state('');
-	let isPrivateInstance = $state(initial.isPrivateInstance);
+	const isPrivateInstance = $derived(initial.isPrivateInstance);
 	let savingPrivateInstance = $state(false);
 	let privateInstanceError = $state('');
 	let privateInstanceSaved = $state(false);
@@ -134,17 +132,7 @@
 
 		try {
 			await updatePrivateInstance(nextValue);
-			isPrivateInstance = nextValue;
-			if (nextValue) {
-				[pendingAccounts, approvedAccounts] = await Promise.all([
-					getPendingAccounts(),
-					getApprovedAccounts()
-				]);
-			} else {
-				pendingAccounts = [];
-				approvedAccounts = [];
-				accountToRevoke = null;
-			}
+			if (!nextValue) accountToRevoke = null;
 			privateInstanceSaved = true;
 			setTimeout(() => {
 				privateInstanceSaved = false;
@@ -163,9 +151,6 @@
 		approvalError = '';
 		try {
 			await approveAccount(accountId);
-			const approvedAccount = pendingAccounts.find((account) => account.id === accountId);
-			pendingAccounts = pendingAccounts.filter((account) => account.id !== accountId);
-			if (approvedAccount) approvedAccounts = [...approvedAccounts, approvedAccount];
 		} catch (err) {
 			approvalError = err instanceof Error ? err.message : 'Failed to approve account';
 		} finally {
@@ -181,10 +166,6 @@
 		approvalError = '';
 		try {
 			await revokeAccount(account.id);
-			approvedAccounts = approvedAccounts.filter((item) => item.id !== account.id);
-			pendingAccounts = [...pendingAccounts, account].sort((a, b) =>
-				a.created.localeCompare(b.created)
-			);
 			accountToRevoke = null;
 		} catch (err) {
 			approvalError = err instanceof Error ? err.message : 'Failed to revoke account access';
@@ -200,7 +181,6 @@
 		userSaved = null;
 		try {
 			await saveUserProviderKey({ provider, apiKey: userKeys[provider].trim() });
-			userConfigured[provider] = true;
 			userSaved = provider;
 			userKeys[provider] = '';
 			setTimeout(() => {
@@ -218,7 +198,6 @@
 		userErrors[provider] = '';
 		try {
 			await clearUserProviderKey({ provider });
-			userConfigured[provider] = false;
 		} catch (err) {
 			userErrors[provider] = err instanceof Error ? err.message : 'Failed to clear key';
 		} finally {
@@ -277,8 +256,8 @@
 			)}
 			<div class="flex items-center gap-2">
 				<select class="select w-64" aria-label="Base currency" bind:value={baseCurrencyInput}>
-					{#if !CURRENCIES.some((c) => c.value === initBase)}
-						<option value={initBase}>{initBase}</option>
+					{#if !CURRENCIES.some((c) => c.value === baseCurrency)}
+						<option value={baseCurrency}>{baseCurrency}</option>
 					{/if}
 					{#each CURRENCIES as c (c.value)}
 						<option value={c.value}>{c.label}</option>
@@ -312,9 +291,9 @@
 
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
 				{#each AI_PROVIDERS as provider (provider)}
-					{@const isSet = userConfigured[provider]}
-					{@const isSaving = userSaving === provider}
-					{@const isClearing = userClearing === provider}
+					{const isSet = $derived(userConfigured[provider])}
+					{const isSaving = $derived(userSaving === provider)}
+					{const isClearing = $derived(userClearing === provider)}
 
 					<div class="flex flex-col gap-3 rounded-box border border-base-300/70 p-4">
 						<div class="flex items-start justify-between gap-2">
@@ -510,10 +489,10 @@
 
 				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
 					{#each AI_PROVIDERS as provider (provider)}
-						{@const isActive = activeProvider === provider}
-						{@const isConfigured = configured[provider]}
-						{@const isSaving = saving === provider}
-						{@const isActivating = activating === provider}
+						{const isActive = $derived(activeProvider === provider)}
+						{const isConfigured = $derived(configured[provider])}
+						{const isSaving = $derived(saving === provider)}
+						{const isActivating = $derived(activating === provider)}
 
 						<div
 							class={[

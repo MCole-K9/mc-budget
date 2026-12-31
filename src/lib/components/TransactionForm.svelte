@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { createTransaction } from '$lib/transactions.remote';
-	import { scanReceipt } from '$lib/receipt.remote';
-	import type { Transaction, Wallet } from '$lib/types/budget';
-	import { todayYmd } from '$lib/utils/dateRange';
+	import { createTransaction } from '#lib/transactions.remote.ts';
+	import { scanReceipt } from '#lib/receipt.remote.ts';
+	import type { Transaction, Wallet } from '#lib/types/budget.ts';
+	import { todayYmd } from '#lib/utils/dateRange.ts';
 	import Select from './Select.svelte';
 	import Input from './Input.svelte';
 	import Button from './Button.svelte';
@@ -26,6 +26,7 @@
 	// Pre-fillable form state
 	let amount = $state<number | ''>('');
 	let description = $state('');
+	let incomeSource = $state('');
 	let date = $state(todayLocal);
 	// Follows the transaction's day until the user picks another
 	let pickedRecurDay = $state<number | null>(null);
@@ -104,10 +105,10 @@
 </script>
 
 <form {...createTransaction} enctype="multipart/form-data" class="space-y-4">
-	<input type="hidden" name="walletId" value={wallet.id} />
-	<input type="hidden" name="isExpense" value={String(isExpense)} />
-	<input type="hidden" name="today" value={todayLocal} />
-	<input type="hidden" name="recurring" value={String(isRecurring)} />
+	<input {...createTransaction.fields.walletId.as('hidden', wallet.id)} />
+	<input {...createTransaction.fields.isExpense.as('hidden', String(isExpense))} />
+	<input {...createTransaction.fields.today.as('hidden', todayLocal)} />
+	<input {...createTransaction.fields.recurring.as('hidden', String(isRecurring))} />
 
 	{#each createTransaction.fields.allIssues() as issue (issue.message)}
 		<Alert type="error">{issue.message}</Alert>
@@ -133,18 +134,18 @@
 
 	{#if isExpense}
 		<Select
+			{...createTransaction.fields.category.as('select')}
 			label="Category"
-			name="category"
 			options={categoryOptions}
 			required
 			bind:value={selectedCategory}
 		/>
 	{:else}
 		<Input
-			type="text"
-			name="incomeSource"
+			{...createTransaction.fields.incomeSource.as('text')}
 			label="Income source (optional)"
 			placeholder="e.g. Salary, Freelance"
+			bind:value={incomeSource}
 		/>
 	{/if}
 
@@ -218,7 +219,7 @@
 			<div class="mt-3 flex items-center gap-2 text-sm text-base-content/70">
 				<span>On day</span>
 				<select
-					name="n:recur_day"
+					name={createTransaction.fields.recur_day.as('number').name}
 					class="select w-20 select-sm"
 					aria-label="Day of month"
 					value={String(recurDay)}

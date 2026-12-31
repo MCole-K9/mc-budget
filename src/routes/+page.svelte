@@ -1,20 +1,20 @@
 <script lang="ts">
-	import { auth } from '$lib/stores/auth.svelte';
+	import { auth } from '#lib/stores/auth.svelte.ts';
 	import { page } from '$app/state';
-	import { getArchivedWallets, getUpcomingTotals, getWallets } from '$lib/wallets.remote';
-	import { getAllTransactionsPaged, getAllTransactionsSummary } from '$lib/transactions.remote';
-	import Button from '$lib/components/Button.svelte';
-	import WalletCard from '$lib/components/WalletCard.svelte';
-	import StatCard from '$lib/components/StatCard.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import Icon, { type IconName } from '$lib/components/Icon.svelte';
-	import TransactionGroups from '$lib/components/TransactionGroups.svelte';
-	import TransactionRow from '$lib/components/TransactionRow.svelte';
+	import { getArchivedWallets, getUpcomingTotals, getWallets } from '#lib/wallets.remote.ts';
+	import { getAllTransactionsPaged, getAllTransactionsSummary } from '#lib/transactions.remote.ts';
+	import Button from '#lib/components/Button.svelte';
+	import WalletCard from '#lib/components/WalletCard.svelte';
+	import StatCard from '#lib/components/StatCard.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import Icon, { type IconName } from '#lib/components/Icon.svelte';
+	import TransactionGroups from '#lib/components/TransactionGroups.svelte';
+	import TransactionRow from '#lib/components/TransactionRow.svelte';
 	import { resolve } from '$app/paths';
-	import type { Wallet } from '$lib/types/budget';
-	import { balanceAsOf } from '$lib/utils/balance';
-	import { getStandardPeriodRange, todayYmd } from '$lib/utils/dateRange';
-	import { formatCurrency } from '$lib/utils/format';
+	import type { Wallet } from '#lib/types/budget.ts';
+	import { balanceAsOf } from '#lib/utils/balance.ts';
+	import { getStandardPeriodRange, todayYmd } from '#lib/utils/dateRange.ts';
+	import { formatCurrency } from '#lib/utils/format.ts';
 
 	// Before hydration the auth store is still loading; use the server's user so SSR renders the dashboard
 	const user = $derived(auth.isLoading ? page.data.user : auth.user);
@@ -171,7 +171,7 @@
 
 			<!-- Labels stay short so they fit half a phone screen; the month goes in the caption -->
 			{#each monthEntries as [currency, { income, expense }] (currency)}
-				{@const suffix = monthEntries.length > 1 ? ` · ${currency}` : ''}
+				{const suffix = $derived(monthEntries.length > 1 ? ` · ${currency}` : '')}
 				<StatCard
 					label="Income{suffix}"
 					value={formatCurrency(income, currency)}

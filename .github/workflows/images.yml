@@ -26,6 +26,7 @@ on:
       - bun.lock
       - docker-compose.yml
       - package.json
+      - patches/**
       - pb_entrypoint.sh
       - pb_hooks/**
       - pb_migrations/**

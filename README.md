@@ -21,7 +21,7 @@ This project uses cutting-edge SvelteKit experimental features:
 
 ## Tech Stack
 
-- **Frontend**: SvelteKit 2, Svelte 5 (runes)
+- **Frontend**: SvelteKit 3, Svelte 5 (runes)
 - **Styling**: TailwindCSS v4, DaisyUI v5
 - **Validation**: Zod v4
 - **Backend**: PocketBase
@@ -74,8 +74,9 @@ To build from source instead, clone the repository and run `docker compose up -d
 
 ## Prerequisites
 
-- [Bun](https://bun.sh/) (v1.0+)
-- [PocketBase](https://pocketbase.io/) (v0.20+)
+- [Bun](https://bun.sh/) (v1.2+)
+- [Node.js](https://nodejs.org/) (v22.17+)
+- [PocketBase](https://pocketbase.io/) (v0.44+)
 
 ## Getting Started
 

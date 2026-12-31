@@ -1,4 +1,4 @@
-import { BudgetCategoriesSchema, type BudgetCategory } from '$lib/schemas/budget';
+import { BudgetCategoriesSchema, type BudgetCategory } from '#lib/schemas/budget.ts';
 
 export interface ValidationResult {
 	valid: boolean;

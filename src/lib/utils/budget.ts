@@ -1,4 +1,4 @@
-import type { Wallet } from '$lib/types/budget';
+import type { Wallet } from '#lib/types/budget.ts';
 import { countMonths, endOfMonth, isDateInRange, todayYmd, type DateRange } from './dateRange';
 
 /** A budget cover as seen from one wallet: money's budget moving into or out of one of its categories. */

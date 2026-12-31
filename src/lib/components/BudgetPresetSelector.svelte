@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { BudgetPreset } from '$lib/types/budget';
+	import type { BudgetPreset } from '#lib/types/budget.ts';
 	import Icon from './Icon.svelte';
 
 	interface Props {
@@ -14,7 +14,7 @@
 
 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 	{#each presets as preset (preset.id)}
-		{@const isSelected = selected === preset.id}
+		{const isSelected = $derived(selected === preset.id)}
 		<button
 			type="button"
 			class={[

@@ -7,7 +7,7 @@ import {
 	rankExpenses,
 	type WalletSummary
 } from './budget';
-import type { Wallet } from '$lib/types/budget';
+import type { Wallet } from '#lib/types/budget.ts';
 
 const wallet: Wallet = {
 	id: 'w1',

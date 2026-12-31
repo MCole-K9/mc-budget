@@ -1,6 +1,6 @@
 import { getPb } from './db';
 import { encryptSecret, readStoredSecret } from './secrets';
-import { aiKeySetting, isCurrencyCode, type AiProvider } from '$lib/settings';
+import { aiKeySetting, isCurrencyCode, type AiProvider } from '#lib/settings.ts';
 
 // Allowlist: only lowercase letters, digits, and underscores.
 function assertSafeKey(key: string): void {

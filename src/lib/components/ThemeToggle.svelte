@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ClassValue } from 'svelte/elements';
-	import { theme } from '$lib/stores/theme.svelte';
+	import { theme } from '#lib/stores/theme.svelte.ts';
 	import Icon from './Icon.svelte';
 
 	let { class: className }: { class?: ClassValue } = $props();

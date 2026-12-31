@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { transferBetweenWallets } from '$lib/transfers.remote';
-	import type { Wallet } from '$lib/types/budget';
+	import { transferBetweenWallets } from '#lib/transfers.remote.ts';
+	import type { Wallet } from '#lib/types/budget.ts';
 	import Select from './Select.svelte';
-	import { todayYmd } from '$lib/utils/dateRange';
+	import { todayYmd } from '#lib/utils/dateRange.ts';
 	import Input from './Input.svelte';
 	import Button from './Button.svelte';
 	import Alert from './Alert.svelte';
@@ -19,15 +19,18 @@
 
 	let { sourceWallet, wallets, onSuccess, onCancel }: Props = $props();
 
+	// An instance of its own, so a cancelled transfer does not fill in the next one
+	const transfer = untrack(() => transferBetweenWallets.for(sourceWallet.id));
+
 	const destWallets = $derived(wallets.filter((w) => w.id !== sourceWallet.id));
 	const destOptions = $derived(destWallets.map((w) => ({ value: w.id, label: w.name })));
 	const notifySuccess = () => onSuccess?.();
 	const todayLocal = todayYmd();
 
-	let lastResultId = untrack(() => transferBetweenWallets.result?.debit?.id ?? '');
+	let lastResultId = untrack(() => transfer.result?.debit?.id ?? '');
 
 	$effect(() => {
-		const result = transferBetweenWallets.result;
+		const result = transfer.result;
 		if (result?.debit?.id && result.debit.id !== lastResultId) {
 			lastResultId = result.debit.id;
 			notifySuccess();
@@ -35,10 +38,10 @@
 	});
 </script>
 
-<form {...transferBetweenWallets} class="space-y-4">
-	<input type="hidden" name="sourceWalletId" value={sourceWallet.id} />
+<form {...transfer} class="space-y-4">
+	<input {...transfer.fields.sourceWalletId.as('hidden', sourceWallet.id)} />
 
-	{#each transferBetweenWallets.fields.allIssues() as issue (issue.message)}
+	{#each transfer.fields.allIssues() as issue (issue.message)}
 		<Alert type="error">{issue.message}</Alert>
 	{/each}
 
@@ -60,11 +63,16 @@
 			<span class="grid size-10 place-items-center text-base-content/40">
 				<Icon name="arrow-right" class="size-4" />
 			</span>
-			<Select label="To" name="destWalletId" options={destOptions} required />
+			<Select
+				{...transfer.fields.destWalletId.as('select', destWallets[0]?.id)}
+				label="To"
+				options={destOptions}
+				required
+			/>
 		</div>
 
 		<Input
-			{...transferBetweenWallets.fields.amount.as('number')}
+			{...transfer.fields.amount.as('number')}
 			label="Amount ({sourceWallet.currency})"
 			placeholder="0.00"
 			min="0.01"
@@ -73,23 +81,22 @@
 		/>
 
 		<Input
-			{...transferBetweenWallets.fields.description.as('text')}
+			{...transfer.fields.description.as('text')}
 			label="Description (optional)"
 			placeholder="e.g. Moving savings"
 		/>
 
 		<Input
-			{...transferBetweenWallets.fields.date.as('date')}
+			{...transfer.fields.date.as('date', todayLocal)}
 			label="Date"
 			required
-			value={todayLocal}
 		/>
 
 		<div class="flex gap-2 pt-2">
 			{#if onCancel}
 				<Button type="button" variant="ghost" class="flex-1" onclick={onCancel}>Cancel</Button>
 			{/if}
-			<Button type="submit" variant="primary" class="flex-1" loading={!!transferBetweenWallets.pending}>
+			<Button type="submit" variant="primary" class="flex-1" loading={!!transfer.pending}>
 				Transfer
 			</Button>
 		</div>

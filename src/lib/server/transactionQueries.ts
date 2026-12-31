@@ -1,5 +1,5 @@
 import type PocketBase from 'pocketbase';
-import type { DateRange } from '$lib/utils/dateRange';
+import type { DateRange } from '#lib/utils/dateRange.ts';
 
 /** Filter for records dated in the range. Empty matches everything. */
 export function dateFilter(pb: PocketBase, { startDate, endDate }: DateRange): string {

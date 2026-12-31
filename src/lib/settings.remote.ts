@@ -1,7 +1,7 @@
 import { query, command } from '$app/server';
 import { z } from 'zod';
-import { AI_PROVIDERS, isCurrencyCode } from '$lib/settings';
-import { getPb, withAdminPb } from '$lib/server/db';
+import { AI_PROVIDERS, isCurrencyCode } from '#lib/settings.ts';
+import { getPb, withAdminPb } from '#lib/server/db.ts';
 import { error } from '@sveltejs/kit';
 import {
 	getAiKey,
@@ -10,16 +10,16 @@ import {
 	setAiKey,
 	setAiProvider,
 	setPrivateInstance
-} from '$lib/server/settings';
+} from '#lib/server/settings.ts';
 import {
 	getBaseCurrency,
 	setUserSetting,
 	deleteUserAiKey,
 	getUserAiKey,
 	setUserAiKey
-} from '$lib/server/userSettings';
-import { fetchRates } from '$lib/server/exchangeRates';
-import { hasSecretsKey } from '$lib/server/secrets';
+} from '#lib/server/userSettings.ts';
+import { fetchRates } from '#lib/server/exchangeRates.ts';
+import { hasSecretsKey } from '#lib/server/secrets.ts';
 
 function requireAuth() {
 	const user = getPb().authStore.record;
@@ -87,6 +87,8 @@ export const approveAccount = command(z.string().min(1), async (accountId) => {
 		await pb.collection('users').update(accountId, { approved: true });
 	});
 
+	getPendingAccounts().refresh();
+	getApprovedAccounts().refresh();
 	return { success: true };
 });
 
@@ -102,6 +104,8 @@ export const revokeAccount = command(z.string().min(1), async (accountId) => {
 		await pb.collection('users').update(accountId, { approved: false });
 	});
 
+	getPendingAccounts().refresh();
+	getApprovedAccounts().refresh();
 	return { success: true };
 });
 
@@ -131,6 +135,9 @@ export const getAiSettings = query(async () => {
 export const updatePrivateInstance = command(z.boolean(), async (isPrivateInstance) => {
 	requireAdmin();
 	await setPrivateInstance(isPrivateInstance);
+	getAiSettings().refresh();
+	getPendingAccounts().refresh();
+	getApprovedAccounts().refresh();
 	return { success: true, isPrivateInstance };
 });
 
@@ -143,6 +150,7 @@ export const saveProviderKey = command(
 		requireAdmin();
 		requireSecretsKey();
 		await setAiKey(provider, apiKey);
+		getAiSettings().refresh();
 		return { success: true };
 	}
 );
@@ -152,6 +160,7 @@ export const setActiveProvider = command(
 	async ({ provider }) => {
 		requireAdmin();
 		await setAiProvider(provider);
+		getAiSettings().refresh();
 		return { success: true };
 	}
 );
@@ -166,6 +175,7 @@ export const setBaseCurrency = command(
 	async (currency) => {
 		requireAuth();
 		await setUserSetting('base_currency', currency);
+		getFinancialSettings().refresh();
 		return { success: true };
 	}
 );
@@ -195,6 +205,7 @@ export const saveUserProviderKey = command(
 		requireAuth();
 		requireSecretsKey();
 		await setUserAiKey(provider, apiKey.trim());
+		getUserAiSettings().refresh();
 		return { success: true };
 	}
 );
@@ -204,6 +215,7 @@ export const clearUserProviderKey = command(
 	async ({ provider }) => {
 		requireAuth();
 		await deleteUserAiKey(provider);
+		getUserAiSettings().refresh();
 		return { success: true };
 	}
 );

@@ -1,4 +1,4 @@
-import type { User } from '$lib/types/budget';
+import type { User } from '#lib/types/budget.ts';
 
 class AuthStore {
 	user = $state.raw<User | null>(null);

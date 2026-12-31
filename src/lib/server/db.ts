@@ -1,9 +1,9 @@
 import PocketBase from 'pocketbase';
 import { getRequestEvent } from '$app/server';
-import { env } from '$env/dynamic/public';
-import { env as privateEnv } from '$env/dynamic/private';
+import { PUBLIC_POCKETBASE_URL } from '$app/env/public';
+import { PB_ADMIN_EMAIL, PB_ADMIN_PASSWORD } from '$app/env/private';
 
-const PB_URL = env.PUBLIC_POCKETBASE_URL || 'http://127.0.0.1:8090';
+const PB_URL = PUBLIC_POCKETBASE_URL || 'http://127.0.0.1:8090';
 
 // Used in prerender (build-time, no request context)
 export const pb = new PocketBase(PB_URL);
@@ -22,12 +22,13 @@ export async function getAdminPb(): Promise<PocketBase> {
 	if (!_adminPb) {
 		_adminPb = new PocketBase(PB_URL);
 		_adminPb.autoCancellation(false);
+		// Expiry is handled below
+		_adminPb.autoAuthRefresh(false);
 	}
 
 	if (Date.now() > _adminAuthExpiry) {
 		if (!_adminAuthPromise) {
 			_adminAuthPromise = (async () => {
-				const { PB_ADMIN_EMAIL, PB_ADMIN_PASSWORD } = privateEnv;
 				if (!PB_ADMIN_EMAIL || !PB_ADMIN_PASSWORD) {
 					throw new Error('PB_ADMIN_EMAIL and PB_ADMIN_PASSWORD must be set');
 				}

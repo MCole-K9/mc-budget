@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { Transaction, Wallet } from '$lib/types/budget';
+	import type { Transaction, Wallet } from '#lib/types/budget.ts';
 	import EmptyState from './EmptyState.svelte';
 	import Icon from './Icon.svelte';
 	import TransactionGroups from './TransactionGroups.svelte';

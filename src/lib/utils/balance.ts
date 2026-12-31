@@ -1,4 +1,4 @@
-import type { Wallet } from '$lib/types/budget';
+import type { Wallet } from '#lib/types/budget.ts';
 import { roundMoney } from './format';
 
 /**

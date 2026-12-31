@@ -13,15 +13,15 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { coverOverage, getCategoryBudgetsForDate } from '$lib/budgetCovers.remote';
-	import type { Wallet } from '$lib/types/budget';
-	import type { CategoryBudget } from '$lib/utils/budget';
-	import { formatShortDate, todayYmd } from '$lib/utils/dateRange';
+	import { coverOverage, getCategoryBudgetsForDate } from '#lib/budgetCovers.remote.ts';
+	import type { Wallet } from '#lib/types/budget.ts';
+	import type { CategoryBudget } from '#lib/utils/budget.ts';
+	import { formatShortDate, todayYmd } from '#lib/utils/dateRange.ts';
 	import Select from './Select.svelte';
 	import Input from './Input.svelte';
 	import Button from './Button.svelte';
 	import Alert from './Alert.svelte';
-	import { formatCurrency, roundMoney } from '$lib/utils/format';
+	import { formatCurrency, roundMoney } from '#lib/utils/format.ts';
 
 	interface Props {
 		wallet: Wallet;
@@ -151,7 +151,7 @@
 		{/if}
 	{:else if sourceWallet}
 		<svelte:boundary>
-			{@const other = await getCategoryBudgetsForDate({ walletId: sourceWallet.id, date, today })}
+			{const other = $derived(await getCategoryBudgetsForDate({ walletId: sourceWallet.id, date, today }))}
 			<Select label="Take it from category in {sourceWallet.name}" bind:value={sourceCategory}>
 				<option value="" disabled>Choose a category</option>
 				{#each other.categories as b (b.name)}

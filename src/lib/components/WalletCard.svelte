@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { Wallet } from '$lib/types/budget';
-	import { getUpcomingTotals } from '$lib/wallets.remote';
-	import { balanceAsOf } from '$lib/utils/balance';
-	import { todayYmd } from '$lib/utils/dateRange';
-	import { formatCurrency } from '$lib/utils/format';
+	import type { Wallet } from '#lib/types/budget.ts';
+	import { getUpcomingTotals } from '#lib/wallets.remote.ts';
+	import { balanceAsOf } from '#lib/utils/balance.ts';
+	import { todayYmd } from '#lib/utils/dateRange.ts';
+	import { formatCurrency } from '#lib/utils/format.ts';
 	import Icon from './Icon.svelte';
 
 	interface Props {

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { Transaction } from '$lib/types/budget';
+	import type { Transaction } from '#lib/types/budget.ts';
 	import Icon from './Icon.svelte';
-	import { formatSignedCurrency } from '$lib/utils/format';
+	import { formatSignedCurrency } from '#lib/utils/format.ts';
 
 	/** The transaction fields a row displays; list items from every query carry these */
 	type RowTransaction = Pick<

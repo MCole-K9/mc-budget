@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ChartConfiguration } from 'chart.js';
 	import type { ClassValue } from 'svelte/elements';
-	import { theme } from '$lib/stores/theme.svelte';
+	import { theme } from '#lib/stores/theme.svelte.ts';
 
 	interface Props {
 		config: ChartConfiguration;

@@ -2,7 +2,7 @@ import type { AnyTextAdapter } from '@tanstack/ai';
 import { createAnthropicChat } from '@tanstack/ai-anthropic';
 import { createOpenaiChat } from '@tanstack/ai-openai';
 import { createGeminiChat } from '@tanstack/ai-gemini';
-import { PROVIDER_MODELS, type AiProvider } from '$lib/settings';
+import { PROVIDER_MODELS, type AiProvider } from '#lib/settings.ts';
 import { getAiKey, getAiProvider } from './settings';
 import { getUserAiKey } from './userSettings';
 
