@@ -9,7 +9,7 @@
 	import Toaster from '#lib/components/Toaster.svelte';
 	import { auth } from '#lib/stores/auth.svelte.ts';
 	import { logout } from '#lib/auth.remote.ts';
-	import { afterNavigate, beforeNavigate, goto, refreshAll } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto, refreshAll, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { navigating, page, updated } from '$app/state';
 	import {
@@ -30,8 +30,13 @@
 	});
 
 	// SvelteKit can reuse query results from an earlier visit, so load new data at each page change
-	afterNavigate(({ type }) => {
+	afterNavigate(({ type, to }) => {
 		if (type !== 'enter' && auth.user) refreshAll();
+		// After a redirect from Back or Forward, such as to sign in, SvelteKit keeps the old address
+		if (type === 'popstate' && to && to.url.pathname !== location.pathname) {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- already a full address
+			replaceState(to.url, {});
+		}
 	});
 
 	// An installed app can stay open for weeks. Once a new release is detected, make the next page
@@ -148,10 +153,7 @@
 <Toaster />
 
 {#if user}
-	<svelte:boundary>
-		<JumpTo bind:open={jumpOpen} pages={[...mainNav, ...secondaryNav]} />
-		{#snippet pending()}{/snippet}
-	</svelte:boundary>
+	<JumpTo bind:open={jumpOpen} pages={[...mainNav, ...secondaryNav]} />
 
 	<div class="min-h-dvh lg:pl-64">
 		<!-- Desktop sidebar -->

@@ -57,6 +57,12 @@
 	let archiving = $state(false);
 	let error = $state('');
 
+	/** Also as a toast, because the alert at the top is out of view when the page is scrolled down */
+	function showError(message: string) {
+		error = message;
+		toast.error(message);
+	}
+
 	const walletId = page.params.id!;
 
 	// Eagerly fetch wallet to bootstrap period prefs before any state is declared
@@ -192,7 +198,7 @@
 		try {
 			await updateWalletPrefs({ id: walletId, ...patch });
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to save period preference';
+			showError(err instanceof Error ? err.message : 'Failed to save period preference');
 		} finally {
 			savingPrefs = false;
 		}
@@ -203,7 +209,7 @@
 			await updateWalletPrefs({ id: walletId, ...patch });
 			refreshAll();
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to save wallet preference';
+			showError(err instanceof Error ? err.message : 'Failed to save wallet preference');
 		}
 	}
 
@@ -211,7 +217,7 @@
 		const name = saveRangeName.trim();
 		if (!name || !customStartDate || !customEndDate) return;
 		if (RESERVED_PERIOD_VALUES.has(name)) {
-			error = `"${name}" is reserved. Choose a different name.`;
+			showError(`"${name}" is reserved. Choose a different name.`);
 			return;
 		}
 		const existing = wallet.saved_periods.filter((s) => s.name !== name);
@@ -259,7 +265,7 @@
 			toast.success('Transaction deleted');
 			refreshAll();
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to delete transaction';
+			showError(err instanceof Error ? err.message : 'Failed to delete transaction');
 			transactionToDelete = null;
 		}
 	}
@@ -277,7 +283,7 @@
 			toast.success('Wallet archived', { description: 'Find it under Archived wallets.' });
 			await goto(resolve('/wallets'), { refreshAll: true });
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to archive wallet';
+			showError(err instanceof Error ? err.message : 'Failed to archive wallet');
 		} finally {
 			archiving = false;
 		}
@@ -290,7 +296,7 @@
 			toast.success('Wallet is active again');
 			refreshAll();
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to unarchive wallet';
+			showError(err instanceof Error ? err.message : 'Failed to unarchive wallet');
 		} finally {
 			archiving = false;
 		}
@@ -302,7 +308,7 @@
 			toast.success('Wallet deleted');
 			await goto(resolve('/wallets'), { refreshAll: true });
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to delete wallet';
+			showError(err instanceof Error ? err.message : 'Failed to delete wallet');
 		}
 	}
 
@@ -313,7 +319,7 @@
 			toast.success('Balance recalculated');
 			refreshAll();
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to recalculate balance';
+			showError(err instanceof Error ? err.message : 'Failed to recalculate balance');
 		} finally {
 			reconciling = false;
 		}
@@ -327,7 +333,7 @@
 			showResetBalanceConfirm = false;
 			toast.success('Balance reset');
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to reset wallet balance';
+			showError(err instanceof Error ? err.message : 'Failed to reset wallet balance');
 			showResetBalanceConfirm = false;
 		} finally {
 			resettingBalance = false;
@@ -436,7 +442,7 @@
 			toast.success('Cover removed');
 			refreshAll();
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to remove cover';
+			showError(err instanceof Error ? err.message : 'Failed to remove cover');
 		}
 	}
 </script>

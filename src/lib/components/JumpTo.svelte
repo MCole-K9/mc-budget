@@ -32,8 +32,9 @@
 		run: () => unknown;
 	};
 
-	// Empty on a failed load, so the page's own error shows. The next refresh fills it again.
-	const wallets = $derived(await getWallets().catch(() => []));
+	// Not awaited, so the search and its shortcut work at once. The wallets appear when they arrive.
+	const walletQuery = getWallets();
+	const wallets = $derived(walletQuery.current ?? []);
 
 	const groups = $derived<{ label: string; entries: Entry[] }[]>([
 		{
