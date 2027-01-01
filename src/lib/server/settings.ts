@@ -1,7 +1,7 @@
 import { withAdminPb } from './db';
 import { setTenantCollectionRules } from './tenantAccess';
-import { env as privateEnv } from '$env/dynamic/private';
-import { AI_PROVIDERS, aiKeySetting, type AiProvider } from '$lib/settings';
+import { ANTHROPIC_API_KEY } from '$app/env/private';
+import { AI_PROVIDERS, aiKeySetting, type AiProvider } from '#lib/settings.ts';
 import { encryptSecret, readStoredSecret } from './secrets';
 
 // Allowlist: only lowercase letters, digits, and underscores.
@@ -115,7 +115,7 @@ export async function getAiKey(provider: AiProvider): Promise<string> {
 	);
 	if (key) return key;
 	// Fallback: env var for anthropic (backwards compat)
-	if (provider === 'anthropic') return privateEnv.ANTHROPIC_API_KEY ?? '';
+	if (provider === 'anthropic') return ANTHROPIC_API_KEY ?? '';
 	return '';
 }
 

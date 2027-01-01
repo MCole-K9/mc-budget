@@ -1,6 +1,6 @@
 import type PocketBase from 'pocketbase';
-import { TransactionSchema, type Wallet } from '$lib/schemas/budget';
-import { walletChange } from '$lib/utils/balance';
+import { TransactionSchema, type Wallet } from '#lib/schemas/budget.ts';
+import { walletChange } from '#lib/utils/balance.ts';
 import { ifUnchanged } from './transactionQueries';
 
 type Batch = ReturnType<PocketBase['createBatch']>;

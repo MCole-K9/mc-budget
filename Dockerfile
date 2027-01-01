@@ -5,6 +5,7 @@ FROM --platform=$BUILDPLATFORM oven/bun:1 AS builder
 WORKDIR /app
 
 COPY package.json bun.lock ./
+COPY patches ./patches
 RUN bun install --frozen-lockfile
 
 COPY . .
@@ -15,6 +16,7 @@ FROM --platform=$BUILDPLATFORM oven/bun:1 AS deps
 WORKDIR /app
 
 COPY package.json bun.lock ./
+COPY patches ./patches
 RUN bun install --frozen-lockfile --production --ignore-scripts
 
 # ---- Production stage ----

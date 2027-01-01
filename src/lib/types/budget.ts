@@ -10,7 +10,7 @@ export type {
 	LoginInput,
 	RegisterInput,
 	SavedPeriod
-} from '$lib/schemas/budget';
+} from '#lib/schemas/budget.ts';
 
 // Re-export schemas for validation
 export {
@@ -25,4 +25,4 @@ export {
 	LoginInputSchema,
 	RegisterInputSchema,
 	validateTransactionCategory
-} from '$lib/schemas/budget';
+} from '#lib/schemas/budget.ts';

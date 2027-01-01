@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { login } from '$lib/auth.remote';
+	import { login } from '#lib/auth.remote.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import Button from '$lib/components/Button.svelte';
-	import Alert from '$lib/components/Alert.svelte';
-	import Icon from '$lib/components/Icon.svelte';
+	import Button from '#lib/components/Button.svelte';
+	import Alert from '#lib/components/Alert.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 
 	const loginForm = login;
 	const approvalPending = $derived(page.url.searchParams.get('approval') === 'pending');

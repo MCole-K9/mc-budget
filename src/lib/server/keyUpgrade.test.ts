@@ -19,7 +19,7 @@ const fakePb = {
 	})
 };
 
-vi.mock('$env/dynamic/private', () => ({ env: {} }));
+vi.mock('$app/env/private', () => ({ SECRETS_KEY: undefined, ANTHROPIC_API_KEY: undefined }));
 vi.mock('./tenantAccess', () => ({ setTenantCollectionRules: vi.fn() }));
 vi.mock('./db', () => ({
 	getPb: () => fakePb,

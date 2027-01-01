@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatCurrency, formatSignedCurrency } from '$lib/utils/format';
+	import { formatCurrency, formatSignedCurrency } from '#lib/utils/format.ts';
 	import StatCard from './StatCard.svelte';
 
 	interface Props {

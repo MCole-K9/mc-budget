@@ -1,11 +1,11 @@
 <script lang="ts">
 	import './layout.css';
-	import favicon from '$lib/assets/favicon.svg';
-	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
-	import Icon, { type IconName } from '$lib/components/Icon.svelte';
-	import { auth } from '$lib/stores/auth.svelte';
-	import { logout } from '$lib/auth.remote';
-	import { goto } from '$app/navigation';
+	import favicon from '#lib/assets/favicon.svg';
+	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
+	import Icon, { type IconName } from '#lib/components/Icon.svelte';
+	import { auth } from '#lib/stores/auth.svelte.ts';
+	import { logout } from '#lib/auth.remote.ts';
+	import { afterNavigate, goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 
@@ -13,6 +13,11 @@
 
 	$effect(() => {
 		auth.setUser(data.user ?? null);
+	});
+
+	// SvelteKit can reuse query results from an earlier visit, so load new data at each page change
+	afterNavigate(({ type }) => {
+		if (type !== 'enter' && auth.user) refreshAll();
 	});
 
 	async function handleLogout() {
@@ -74,7 +79,7 @@
 {/snippet}
 
 {#snippet navLink(item: NavItem)}
-	{@const active = isActive(item.href)}
+	{const active = $derived(isActive(item.href))}
 	<a
 		href={item.href}
 		aria-current={active ? 'page' : undefined}
@@ -204,7 +209,7 @@
 			aria-label="Main"
 		>
 			{#each mainNav as item (item.href)}
-				{@const active = isActive(item.href)}
+				{const active = $derived(isActive(item.href))}
 				<a
 					href={item.href}
 					aria-current={active ? 'page' : undefined}

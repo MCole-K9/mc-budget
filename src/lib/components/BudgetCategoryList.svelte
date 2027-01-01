@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { BudgetCategory } from '$lib/types/budget';
-	import { calculateCategoryTotal, validateCategories } from '$lib/validation/budget';
+	import type { BudgetCategory } from '#lib/types/budget.ts';
+	import { calculateCategoryTotal, validateCategories } from '#lib/validation/budget.ts';
 	import BudgetCategoryInput from './BudgetCategoryInput.svelte';
 	import Icon from './Icon.svelte';
 

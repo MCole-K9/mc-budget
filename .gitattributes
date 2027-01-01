@@ -3,3 +3,6 @@
 
 # Default behavior
 * text=auto
+
+# bun cannot apply a patch with CRLF line endings
+*.patch text eol=lf

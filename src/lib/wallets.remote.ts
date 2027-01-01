@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { query, command } from '$app/server';
-import { getPb } from '$lib/server/db';
-import { CreateWalletInputSchema, WalletSchema, TransactionSchema, UpdateWalletPrefsInputSchema } from '$lib/schemas/budget';
-import { getTotalsAfter, ifUnchanged, transactionFilter } from '$lib/server/transactionQueries';
-import { roundMoney } from '$lib/utils/format';
-import { validateCategories } from '$lib/validation/budget';
+import { getPb } from '#lib/server/db.ts';
+import { CreateWalletInputSchema, WalletSchema, TransactionSchema, UpdateWalletPrefsInputSchema } from '#lib/schemas/budget.ts';
+import { getTotalsAfter, ifUnchanged, transactionFilter } from '#lib/server/transactionQueries.ts';
+import { roundMoney } from '#lib/utils/format.ts';
+import { validateCategories } from '#lib/validation/budget.ts';
 
 export const getWallets = query(async () => {
 	const records = await getPb().collection('wallets').getFullList({

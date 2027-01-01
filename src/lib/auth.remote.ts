@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { command, form } from '$app/server';
 import { redirect, invalid } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
-import { getPb } from '$lib/server/db';
-import { getPrivateInstance } from '$lib/server/settings';
-import { LoginInputSchema, RegisterInputSchema } from '$lib/schemas/budget';
+import { getPb } from '#lib/server/db.ts';
+import { getPrivateInstance } from '#lib/server/settings.ts';
+import { LoginInputSchema, RegisterInputSchema } from '#lib/schemas/budget.ts';
 
 /**
  * Login with email and password
@@ -74,7 +74,7 @@ export const refreshAuth = command(async () => {
 
 	try {
 		const authData = await pb.collection('users').authRefresh();
-		return { user: authData.record, token: pb.authStore.token };
+		return { user: authData.record };
 	} catch {
 		pb.authStore.clear();
 		return null;

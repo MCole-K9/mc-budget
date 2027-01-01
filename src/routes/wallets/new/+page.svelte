@@ -1,23 +1,24 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { createWallet } from '$lib/wallets.remote';
-	import { getPresets } from '$lib/presets.remote';
-	import type { BudgetPreset, BudgetCategory } from '$lib/types/budget';
-	import AuthGuard from '$lib/components/AuthGuard.svelte';
-	import Input from '$lib/components/Input.svelte';
-	import Select from '$lib/components/Select.svelte';
-	import Button from '$lib/components/Button.svelte';
-	import Card from '$lib/components/Card.svelte';
-	import Alert from '$lib/components/Alert.svelte';
-	import BudgetPresetSelector from '$lib/components/BudgetPresetSelector.svelte';
-	import BudgetCategoryList from '$lib/components/BudgetCategoryList.svelte';
-	import { validateCategories } from '$lib/validation/budget';
-	import { CURRENCIES } from '$lib/settings';
-	import { todayYmd } from '$lib/utils/dateRange';
-	import PageHeader from '$lib/components/PageHeader.svelte';
-	import Icon from '$lib/components/Icon.svelte';
+	import { createWallet } from '#lib/wallets.remote.ts';
+	import { getPresets } from '#lib/presets.remote.ts';
+	import type { BudgetPreset, BudgetCategory } from '#lib/types/budget.ts';
+	import AuthGuard from '#lib/components/AuthGuard.svelte';
+	import Input from '#lib/components/Input.svelte';
+	import Select from '#lib/components/Select.svelte';
+	import Button from '#lib/components/Button.svelte';
+	import Card from '#lib/components/Card.svelte';
+	import Alert from '#lib/components/Alert.svelte';
+	import BudgetPresetSelector from '#lib/components/BudgetPresetSelector.svelte';
+	import BudgetCategoryList from '#lib/components/BudgetCategoryList.svelte';
+	import { validateCategories } from '#lib/validation/budget.ts';
+	import { CURRENCIES } from '#lib/settings.ts';
+	import { todayYmd } from '#lib/utils/dateRange.ts';
+	import PageHeader from '#lib/components/PageHeader.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 
 	const STEPS = [
 		{ id: 'preset', label: 'Template' },
@@ -52,12 +53,12 @@
 	let error = $state('');
 
 	// Load presets using experimental async
-	const presets = await getPresets();
+	const presets = $derived(await getPresets());
 
 	const categoriesValid = $derived(validateCategories(categories, budgetType).valid);
 
 	// Preselected from the Presets page ("Use preset")
-	const requestedPreset = presets.find((p) => p.id === page.state.presetId);
+	const requestedPreset = untrack(() => presets.find((p) => p.id === page.state.presetId));
 	if (requestedPreset) handlePresetSelect(requestedPreset);
 
 	function handlePresetSelect(preset: BudgetPreset) {
@@ -112,7 +113,7 @@
 				opening_date: todayYmd(),
 				categories
 			});
-			await goto(resolve('/wallets/[id]', { id: wallet.id }));
+			await goto(resolve('/wallets/[id]', { id: wallet.id }), { refreshAll: true });
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to create wallet';
 		} finally {
@@ -143,8 +144,8 @@
 		<!-- Progress Steps -->
 		<ol class="mb-8 grid grid-cols-3 gap-2">
 			{#each STEPS as s, i (s.id)}
-				{@const done = i < stepIndex}
-				{@const current = i === stepIndex}
+				{const done = $derived(i < stepIndex)}
+				{const current = $derived(i === stepIndex)}
 				<li class="min-w-0">
 					<div
 						class={[

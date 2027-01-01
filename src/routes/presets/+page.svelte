@@ -1,17 +1,17 @@
 <script lang="ts">
-	import { getPresets, createPreset, deletePreset } from '$lib/presets.remote';
-	import { auth } from '$lib/stores/auth.svelte';
-	import type { BudgetCategory, BudgetPreset } from '$lib/types/budget';
+	import { getPresets, createPreset, deletePreset } from '#lib/presets.remote.ts';
+	import { auth } from '#lib/stores/auth.svelte.ts';
+	import type { BudgetCategory, BudgetPreset } from '#lib/types/budget.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import PageHeader from '$lib/components/PageHeader.svelte';
-	import Icon from '$lib/components/Icon.svelte';
-	import Button from '$lib/components/Button.svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import Alert from '$lib/components/Alert.svelte';
-	import Input from '$lib/components/Input.svelte';
-	import BudgetCategoryList from '$lib/components/BudgetCategoryList.svelte';
-	import { validateCategories } from '$lib/validation/budget';
+	import PageHeader from '#lib/components/PageHeader.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import Button from '#lib/components/Button.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import Alert from '#lib/components/Alert.svelte';
+	import Input from '#lib/components/Input.svelte';
+	import BudgetCategoryList from '#lib/components/BudgetCategoryList.svelte';
+	import { validateCategories } from '#lib/validation/budget.ts';
 
 	const presets = $derived(await getPresets());
 
@@ -86,7 +86,7 @@
 
 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 	{#each presets as preset (preset.id)}
-		{@const isOwn = !!preset.user && preset.user === auth.user?.id}
+		{const isOwn = $derived(!!preset.user && preset.user === auth.user?.id)}
 		<div class="surface flex h-full flex-col p-5">
 			<div class="flex items-start justify-between gap-3">
 				<div>

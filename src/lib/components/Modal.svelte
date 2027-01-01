@@ -75,8 +75,8 @@
 				</div>
 			{/if}
 		</div>
-		<button class="modal-backdrop" aria-label="Close dialog" tabindex="-1" onclick={handleClose}
-			>Close</button
-		>
+		<button class="modal-backdrop" aria-label="Close dialog" tabindex="-1" onclick={handleClose}>
+			Close
+		</button>
 	</div>
 {/if}

@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { auth } from '$lib/stores/auth.svelte';
+	import { auth } from '#lib/stores/auth.svelte.ts';
 
 	interface Props {
 		children: Snippet;
@@ -14,6 +14,7 @@
 
 	$effect(() => {
 		if (!auth.isLoading && !auth.isAuthenticated) {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass a resolved path
 			goto(redirectTo);
 		}
 	});

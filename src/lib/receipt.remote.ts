@@ -3,10 +3,10 @@ import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { chat } from '@tanstack/ai';
 import { error } from '@sveltejs/kit';
-import { todayYmd } from '$lib/utils/dateRange';
-import { getModelForUser } from '$lib/server/ai';
-import { getAiProvider } from '$lib/server/settings';
-import { getPb } from '$lib/server/db';
+import { todayYmd } from '#lib/utils/dateRange.ts';
+import { getModelForUser } from '#lib/server/ai.ts';
+import { getAiProvider } from '#lib/server/settings.ts';
+import { getPb } from '#lib/server/db.ts';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGE_BASE64_LENGTH = Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 4;

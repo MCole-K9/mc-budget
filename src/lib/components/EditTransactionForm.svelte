@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { updateTransaction } from '$lib/transactions.remote';
-	import type { Transaction, Wallet } from '$lib/types/budget';
+	import { updateTransaction } from '#lib/transactions.remote.ts';
+	import type { Transaction, Wallet } from '#lib/types/budget.ts';
 	import Select from './Select.svelte';
 	import Input from './Input.svelte';
 	import Button from './Button.svelte';

@@ -1,16 +1,15 @@
 import { z } from 'zod';
 import { query, command } from '$app/server';
 import { error } from '@sveltejs/kit';
-import { getPb } from '$lib/server/db';
-import { computeWalletSummary } from '$lib/server/walletSummary';
-import { getExchangeRate } from '$lib/server/exchangeRates';
-import { addTransferToBatch, deleteTransfer } from '$lib/server/transfers';
-import { WalletSchema, type Wallet } from '$lib/schemas/budget';
-import { getBudgetPeriodForDate } from '$lib/utils/dateRange';
-import { getCategoryBudgets } from '$lib/utils/budget';
-import { roundMoney } from '$lib/utils/format';
-import { getTransactions } from '$lib/transactions.remote';
-import { getWallet } from '$lib/wallets.remote';
+import { getPb } from '#lib/server/db.ts';
+import { computeWalletSummary } from '#lib/server/walletSummary.ts';
+import { getExchangeRate } from '#lib/server/exchangeRates.ts';
+import { addTransferToBatch, deleteTransfer } from '#lib/server/transfers.ts';
+import { WalletSchema, type Wallet } from '#lib/schemas/budget.ts';
+import { getBudgetPeriodForDate } from '#lib/utils/dateRange.ts';
+import { getCategoryBudgets } from '#lib/utils/budget.ts';
+import { roundMoney } from '#lib/utils/format.ts';
+import { getWallet } from '#lib/wallets.remote.ts';
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD');
 
@@ -24,23 +23,30 @@ function findCategory(wallet: Wallet, name: string) {
 	return category;
 }
 
+const BudgetsForDateSchema = z.object({ walletId: z.string().min(1), date: ymd, today: ymd });
+
+async function loadCategoryBudgets({ walletId, date, today }: z.infer<typeof BudgetsForDateSchema>) {
+	const wallet = await loadWallet(walletId);
+	const { period, ...range } = getBudgetPeriodForDate(wallet, date, new Date(`${today}T00:00:00`));
+	const summary = await computeWalletSummary(getPb(), { walletId, ...range });
+	return {
+		period,
+		...range,
+		categories: getCategoryBudgets(wallet, summary, range, today)
+	};
+}
+
 /**
  * Category budgets for the wallet's default period containing `date` (see getBudgetPeriodForDate).
  * `today` is the client's local date, so relative periods match what the user sees.
  */
-export const getCategoryBudgetsForDate = query(
-	z.object({ walletId: z.string().min(1), date: ymd, today: ymd }),
-	async ({ walletId, date, today }) => {
-		const wallet = await loadWallet(walletId);
-		const { period, ...range } = getBudgetPeriodForDate(wallet, date, new Date(`${today}T00:00:00`));
-		const summary = await computeWalletSummary(getPb(), { walletId, ...range });
-		return {
-			period,
-			...range,
-			categories: getCategoryBudgets(wallet, summary, range, today)
-		};
-	}
-);
+export const getCategoryBudgetsForDate = query(BudgetsForDateSchema, loadCategoryBudgets);
+
+/**
+ * The same budgets, for use right after a save. It only reads, but it is a command because a
+ * query awaited in an event handler can return its cached result from before the save.
+ */
+export const checkCategoryBudgets = command(BudgetsForDateSchema, loadCategoryBudgets);
 
 /**
  * Moves `amount` of budget onto an over-budget category from another category. From another
@@ -132,6 +138,5 @@ export const removeBudgetCover = command(z.object({ id: z.string().min(1) }), as
 });
 
 function refreshBalances(walletId: string) {
-	getTransactions(walletId).refresh();
 	getWallet(walletId).refresh();
 }

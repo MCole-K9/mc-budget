@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { query, command } from '$app/server';
-import { getPb } from '$lib/server/db';
-import { ifUnchanged } from '$lib/server/transactionQueries';
-import { RecurringScheduleSchema } from '$lib/schemas/budget';
-import { roundMoney } from '$lib/utils/format';
+import { getPb } from '#lib/server/db.ts';
+import { ifUnchanged } from '#lib/server/transactionQueries.ts';
+import { RecurringScheduleSchema } from '#lib/schemas/budget.ts';
+import { roundMoney } from '#lib/utils/format.ts';
 
 export const getRecurringSchedules = query(async () => {
 	const records = await getPb().collection('recurring_schedules').getFullList({

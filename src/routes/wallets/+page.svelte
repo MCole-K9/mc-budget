@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { getWallets, getArchivedWallets } from '$lib/wallets.remote';
-	import AuthGuard from '$lib/components/AuthGuard.svelte';
-	import WalletCard from '$lib/components/WalletCard.svelte';
-	import Button from '$lib/components/Button.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import PageHeader from '$lib/components/PageHeader.svelte';
-	import Icon from '$lib/components/Icon.svelte';
+	import { getWallets, getArchivedWallets } from '#lib/wallets.remote.ts';
+	import AuthGuard from '#lib/components/AuthGuard.svelte';
+	import WalletCard from '#lib/components/WalletCard.svelte';
+	import Button from '#lib/components/Button.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import PageHeader from '#lib/components/PageHeader.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 
 	const wallets = $derived(await getWallets());
 
@@ -66,7 +66,7 @@
 
 		{#if showArchived}
 			<svelte:boundary>
-				{@const archived = await getArchivedWallets()}
+				{const archived = $derived(await getArchivedWallets())}
 				{#if archived.length === 0}
 					<p class="mt-3 pl-6 text-sm text-base-content/45">No archived wallets.</p>
 				{:else}

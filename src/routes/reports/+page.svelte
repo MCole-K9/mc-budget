@@ -1,18 +1,18 @@
 <script lang="ts">
-	import { getArchivedWallets, getWallets, getWallet } from '$lib/wallets.remote';
-	import { getReport, getTransactionSummary } from '$lib/transactions.remote';
-	import { getFinancialSettings, getExchangeRates } from '$lib/settings.remote';
-	import { getStandardPeriodRange, formatShortDate, formatMonthLabel } from '$lib/utils/dateRange';
-	import AuthGuard from '$lib/components/AuthGuard.svelte';
-	import ChartCanvas from '$lib/components/ChartCanvas.svelte';
-	import PageHeader from '$lib/components/PageHeader.svelte';
-	import PeriodFilter from '$lib/components/PeriodFilter.svelte';
-	import IncomeExpenseStats from '$lib/components/IncomeExpenseStats.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import Card from '$lib/components/Card.svelte';
-	import Alert from '$lib/components/Alert.svelte';
-	import { formatCurrency } from '$lib/utils/format';
-	import { getCategoryBudgets } from '$lib/utils/budget';
+	import { getArchivedWallets, getWallets, getWallet } from '#lib/wallets.remote.ts';
+	import { getReport, getTransactionSummary } from '#lib/transactions.remote.ts';
+	import { getFinancialSettings, getExchangeRates } from '#lib/settings.remote.ts';
+	import { getStandardPeriodRange, formatShortDate, formatMonthLabel } from '#lib/utils/dateRange.ts';
+	import AuthGuard from '#lib/components/AuthGuard.svelte';
+	import ChartCanvas from '#lib/components/ChartCanvas.svelte';
+	import PageHeader from '#lib/components/PageHeader.svelte';
+	import PeriodFilter from '#lib/components/PeriodFilter.svelte';
+	import IncomeExpenseStats from '#lib/components/IncomeExpenseStats.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import Card from '#lib/components/Card.svelte';
+	import Alert from '#lib/components/Alert.svelte';
+	import { formatCurrency } from '#lib/utils/format.ts';
+	import { getCategoryBudgets } from '#lib/utils/budget.ts';
 	import type { ChartConfiguration } from 'chart.js';
 
 	const PERIODS: { value: string; label: string }[] = [
@@ -29,9 +29,11 @@
 	let customStartDate = $state('');
 	let customEndDate = $state('');
 
-	const [wallets, archivedWallets] = await Promise.all([getWallets(), getArchivedWallets()]);
-	const { baseCurrency } = await getFinancialSettings();
-	const { rates } = await getExchangeRates(baseCurrency);
+	const [wallets, archivedWallets] = $derived(
+		await Promise.all([getWallets(), getArchivedWallets()])
+	);
+	const { baseCurrency } = $derived(await getFinancialSettings());
+	const { rates } = $derived(await getExchangeRates(baseCurrency));
 
 	function getDateRange(period: string): { startDate?: string; endDate?: string } {
 		const standardRange = getStandardPeriodRange(period);

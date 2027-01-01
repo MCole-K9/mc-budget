@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { getRecurringSchedules, updateRecurringSchedule, removeRecurringSchedule } from '$lib/recurring.remote';
-	import AuthGuard from '$lib/components/AuthGuard.svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import Button from '$lib/components/Button.svelte';
+	import { getRecurringSchedules, updateRecurringSchedule, removeRecurringSchedule } from '#lib/recurring.remote.ts';
+	import AuthGuard from '#lib/components/AuthGuard.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import Button from '#lib/components/Button.svelte';
 	import { resolve } from '$app/paths';
-	import PageHeader from '$lib/components/PageHeader.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import Alert from '$lib/components/Alert.svelte';
-	import Icon from '$lib/components/Icon.svelte';
-	import { formatSignedCurrency } from '$lib/utils/format';
+	import PageHeader from '#lib/components/PageHeader.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import Alert from '#lib/components/Alert.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { formatSignedCurrency } from '#lib/utils/format.ts';
 
 	const scheduleList = $derived(await getRecurringSchedules());
 
@@ -135,10 +135,9 @@
 
 					<div class="surface divide-y divide-base-300/60 overflow-hidden">
 						{#each group.items as schedule (schedule.id)}
-							{@const saving = savingId === schedule.id}
-							{@const editingAmount = editingAmountId === schedule.id}
-							{@const color =
-								schedule.categoryColor ?? (schedule.amount > 0 ? 'var(--color-success)' : '#9ca3af')}
+							{const saving = $derived(savingId === schedule.id)}
+							{const editingAmount = $derived(editingAmountId === schedule.id)}
+							{const color = $derived(schedule.categoryColor ?? (schedule.amount > 0 ? 'var(--color-success)' : '#9ca3af'))}
 							<div
 								class={[
 									'flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-opacity sm:flex-nowrap',
@@ -167,7 +166,7 @@
 								<!-- Editable amount (changes schedule only, not past transactions) -->
 								{#if editingAmount}
 									<input
-										use:focusOnMount
+										{@attach focusOnMount}
 										type="number"
 										class="input w-28 text-right tabular-nums input-sm"
 										aria-label="Future amount"

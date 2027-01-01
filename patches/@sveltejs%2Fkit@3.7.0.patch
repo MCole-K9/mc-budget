@@ -1,0 +1,19 @@
+diff --git a/src/runtime/client/remote-functions/shared.svelte.js b/src/runtime/client/remote-functions/shared.svelte.js
+index 36958be35a7c6c865c0c2b45e9c529ee1351ce42..7b876948b19599e4fe362c53c742fb4865b50391 100644
+--- a/src/runtime/client/remote-functions/shared.svelte.js
++++ b/src/runtime/client/remote-functions/shared.svelte.js
+@@ -151,12 +151,9 @@ export async function remote_request(url, init, refreshes) {
+ 			} else {
+ 				entry.resource.set(result.v);
+ 			}
+-		} else if (!result.e) {
+-			// `query_responses` stores `{ v }`/`{ e }` nodes, not raw values.
+-			// Errors are deliberately dropped here: they are responses to a specific
+-			// refresh, not durable state a future resource should initialize with
+-			query_responses[key] = result;
+ 		}
++		// MC Budget patch: do not keep a response without a cache entry. A later query would use
++		// it without a request and show old data. https://github.com/sveltejs/kit/issues/18002
+ 	}
+ 
+ 	// update queries with refreshed data

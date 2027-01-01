@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { getAllTransactionsPaged, getAllTransactionsSummary } from '$lib/transactions.remote';
-	import { getStandardPeriodRange } from '$lib/utils/dateRange';
-	import AuthGuard from '$lib/components/AuthGuard.svelte';
-	import PageHeader from '$lib/components/PageHeader.svelte';
-	import PeriodFilter from '$lib/components/PeriodFilter.svelte';
-	import IncomeExpenseStats from '$lib/components/IncomeExpenseStats.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import Pagination from '$lib/components/Pagination.svelte';
-	import TransactionGroups from '$lib/components/TransactionGroups.svelte';
-	import TransactionRow from '$lib/components/TransactionRow.svelte';
+	import { getAllTransactionsPaged, getAllTransactionsSummary } from '#lib/transactions.remote.ts';
+	import { getStandardPeriodRange } from '#lib/utils/dateRange.ts';
+	import AuthGuard from '#lib/components/AuthGuard.svelte';
+	import PageHeader from '#lib/components/PageHeader.svelte';
+	import PeriodFilter from '#lib/components/PeriodFilter.svelte';
+	import IncomeExpenseStats from '#lib/components/IncomeExpenseStats.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import Pagination from '#lib/components/Pagination.svelte';
+	import TransactionGroups from '#lib/components/TransactionGroups.svelte';
+	import TransactionRow from '#lib/components/TransactionRow.svelte';
 
 	const PERIODS: { value: string; label: string }[] = [
 		{ value: 'this-month', label: 'This Month' },

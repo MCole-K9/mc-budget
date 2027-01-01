@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import { env } from '$env/dynamic/private';
+import { SECRETS_KEY } from '$app/env/private';
 
 // Stored format: enc:v1:<iv_b64>:<tag_b64>:<ciphertext_b64> (AES-256-GCM).
 const PREFIX = 'enc:v1:';
@@ -7,7 +7,7 @@ const ALGORITHM = 'aes-256-gcm';
 const IV_BYTES = 12;
 
 function getKey(): Buffer {
-	const raw = env.SECRETS_KEY;
+	const raw = SECRETS_KEY;
 	if (!raw) {
 		throw new Error(
 			'SECRETS_KEY is not set. Generate one with `openssl rand -base64 32` and add it to the server environment.'

@@ -1,35 +1,35 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { getWallet, getWallets, getUpcomingTotals, deleteWallet, archiveWallet, unarchiveWallet, recalculateBalance, updateWalletPrefs, updateCategoryColor } from '$lib/wallets.remote';
+	import { getWallet, getWallets, getUpcomingTotals, deleteWallet, archiveWallet, unarchiveWallet, recalculateBalance, updateWalletPrefs, updateCategoryColor } from '#lib/wallets.remote.ts';
 	import {
 		getTransactions,
 		getTransactionsPaged,
 		getTransactionSummary,
 		resetWalletBalance,
 		deleteTransaction as removeTransaction
-	} from '$lib/transactions.remote';
-	import type { Transaction, SavedPeriod } from '$lib/types/budget';
-	import AuthGuard from '$lib/components/AuthGuard.svelte';
-	import Card from '$lib/components/Card.svelte';
-	import Button from '$lib/components/Button.svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import Alert from '$lib/components/Alert.svelte';
-	import TransactionList from '$lib/components/TransactionList.svelte';
-	import TransactionForm from '$lib/components/TransactionForm.svelte';
-	import EditTransactionForm from '$lib/components/EditTransactionForm.svelte';
-	import TransferForm from '$lib/components/TransferForm.svelte';
-	import CoverOverageForm, { type CoverRequest } from '$lib/components/CoverOverageForm.svelte';
-	import PageHeader from '$lib/components/PageHeader.svelte';
-	import PeriodFilter from '$lib/components/PeriodFilter.svelte';
-	import Pagination from '$lib/components/Pagination.svelte';
-	import Icon from '$lib/components/Icon.svelte';
-	import { balanceAsOf } from '$lib/utils/balance';
-	import { formatCurrency, formatSignedCurrency } from '$lib/utils/format';
-	import { getCategoryBudgetsForDate, removeBudgetCover } from '$lib/budgetCovers.remote';
-	import { getStandardPeriodRange, getPayCycleRange, getPayCycleOffsetForDate, todayYmd, formatShortDate, isDateInRange, type DateRange } from '$lib/utils/dateRange';
-	import { getAvailableParts, getEffectiveIncome, getBudgetMonths, getCategoryBudgets, OVERAGE_EPSILON, type CategoryBudget } from '$lib/utils/budget';
+	} from '#lib/transactions.remote.ts';
+	import type { Transaction, SavedPeriod } from '#lib/types/budget.ts';
+	import AuthGuard from '#lib/components/AuthGuard.svelte';
+	import Card from '#lib/components/Card.svelte';
+	import Button from '#lib/components/Button.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import Alert from '#lib/components/Alert.svelte';
+	import TransactionList from '#lib/components/TransactionList.svelte';
+	import TransactionForm from '#lib/components/TransactionForm.svelte';
+	import EditTransactionForm from '#lib/components/EditTransactionForm.svelte';
+	import TransferForm from '#lib/components/TransferForm.svelte';
+	import CoverOverageForm, { type CoverRequest } from '#lib/components/CoverOverageForm.svelte';
+	import PageHeader from '#lib/components/PageHeader.svelte';
+	import PeriodFilter from '#lib/components/PeriodFilter.svelte';
+	import Pagination from '#lib/components/Pagination.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { balanceAsOf } from '#lib/utils/balance.ts';
+	import { formatCurrency, formatSignedCurrency } from '#lib/utils/format.ts';
+	import { checkCategoryBudgets, removeBudgetCover } from '#lib/budgetCovers.remote.ts';
+	import { getStandardPeriodRange, getPayCycleRange, getPayCycleOffsetForDate, todayYmd, formatShortDate, isDateInRange, type DateRange } from '#lib/utils/dateRange.ts';
+	import { getAvailableParts, getEffectiveIncome, getBudgetMonths, getCategoryBudgets, OVERAGE_EPSILON, type CategoryBudget } from '#lib/utils/budget.ts';
 
 	const BUILTIN_PERIODS: { value: string; label: string }[] = [
 		{ value: 'this-month', label: 'This Month' },
@@ -116,13 +116,22 @@
 		])
 	);
 
-	function refreshPagedQuery() {
-		getTransactionsPaged({ walletId, page: currentPage, perPage: PER_PAGE, ...dateRange }).refresh();
-		getTransactionSummary({ walletId, ...dateRange }).refresh();
-		getUpcomingTotals(todayYmd()).refresh();
-	}
+	// The wallet above can come from the query cache. Follow the refreshed preferences until the user
+	// changes something here.
+	let prefsTouched = false;
+	$effect(() => {
+		const { period, startDate, endDate } = resolveInitialPeriod(wallet);
+		const day = wallet.cycle_start_day || 1;
+		if (prefsTouched) return;
+		selectedPeriod = period;
+		customStartDate = startDate;
+		customEndDate = endDate;
+		cycleStartDay = day;
+		cycleStartDayInput = day;
+	});
 
 	function setPeriod(p: string) {
+		prefsTouched = true;
 		selectedPeriod = p;
 		currentPage = 1;
 		cycleOffset = 0;
@@ -168,6 +177,7 @@
 	}
 
 	async function persistWalletPrefs(patch: { default_period?: string; saved_periods?: SavedPeriod[]; cycle_start_day?: number }) {
+		prefsTouched = true;
 		savingPrefs = true;
 		try {
 			await updateWalletPrefs({ id: walletId, ...patch });
@@ -181,6 +191,7 @@
 	async function walletPref(patch: { carry_forward?: boolean }) {
 		try {
 			await updateWalletPrefs({ id: walletId, ...patch });
+			refreshAll();
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to save wallet preference';
 		}
@@ -235,7 +246,7 @@
 		try {
 			await removeTransaction({ id: transactionToDelete.id, walletId: transactionToDelete.wallet });
 			transactionToDelete = null;
-			refreshPagedQuery();
+			refreshAll();
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to delete transaction';
 			transactionToDelete = null;
@@ -246,7 +257,7 @@
 		archiving = true;
 		try {
 			await archiveWallet(wallet.id);
-			await goto(resolve('/wallets'));
+			await goto(resolve('/wallets'), { refreshAll: true });
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to archive wallet';
 		} finally {
@@ -258,6 +269,7 @@
 		archiving = true;
 		try {
 			await unarchiveWallet(wallet.id);
+			refreshAll();
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to unarchive wallet';
 		} finally {
@@ -268,7 +280,7 @@
 	async function handleDeleteWallet() {
 		try {
 			await deleteWallet(wallet.id);
-			await goto(resolve('/wallets'));
+			await goto(resolve('/wallets'), { refreshAll: true });
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to delete wallet';
 		}
@@ -278,7 +290,7 @@
 		reconciling = true;
 		try {
 			await recalculateBalance(walletId);
-			refreshPagedQuery();
+			refreshAll();
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to recalculate balance';
 		} finally {
@@ -290,7 +302,7 @@
 		resettingBalance = true;
 		try {
 			await resetWalletBalance({ walletId, date: todayYmd() });
-			refreshPagedQuery();
+			refreshAll();
 			showResetBalanceConfirm = false;
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to reset wallet balance';
@@ -367,7 +379,7 @@
 	async function promptCoverIfOver(tx: Transaction, previous?: Transaction) {
 		if (wallet.budget_type !== 'percentage' || tx.amount >= 0 || tx.transfer_id || tx.balance_adjustment) return;
 		try {
-			const period = await getCategoryBudgetsForDate({ walletId, date: tx.date, today: todayYmd() });
+			const period = await checkCategoryBudgets({ walletId, date: tx.date, today: todayYmd() });
 			const budget = findBudget(period.categories, tx.category);
 			if (!budget || budget.remaining > -OVERAGE_EPSILON) return;
 			// Spending the previous version already put in this category and period
@@ -399,7 +411,7 @@
 	async function handleRemoveCover(id: string) {
 		try {
 			await removeBudgetCover({ id });
-			refreshPagedQuery();
+			refreshAll();
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to remove cover';
 		}
@@ -559,6 +571,7 @@
 			endDate={customEndDate}
 			showDates={showDateInputs}
 			ondateschange={(r) => {
+				prefsTouched = true;
 				customStartDate = r.startDate;
 				customEndDate = r.endDate;
 				currentPage = 1;
@@ -584,8 +597,8 @@
 				<div class="flex flex-wrap items-center gap-1.5">
 					<span class="mr-1 text-xs text-base-content/50">Saved:</span>
 					{#each wallet.saved_periods as sp (sp.name)}
-						{@const active = selectedPeriod === sp.name}
-						{@const isDefault = effectiveDefaultPeriod === sp.name}
+						{const active = $derived(selectedPeriod === sp.name)}
+						{const isDefault = $derived(effectiveDefaultPeriod === sp.name)}
 						<div
 							class={[
 								'flex items-center rounded-full border text-sm transition-colors',
@@ -683,7 +696,10 @@
 							max="28"
 							aria-label="Cycle start day"
 							value={cycleStartDayInput}
-							oninput={(e) => (cycleStartDayInput = Number(e.currentTarget.value))}
+							oninput={(e) => {
+								prefsTouched = true;
+								cycleStartDayInput = Number(e.currentTarget.value);
+							}}
 							onkeydown={(e) => e.key === 'Enter' && handleSaveCycleDay()}
 						/>
 						{#if cycleStartDayInput !== cycleStartDay}
@@ -782,15 +798,15 @@
 
 			<div class="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2">
 				{#each wallet.categories as category, i (category.name)}
-					{@const budget = categoryBudgets[i]}
-					{@const allocated = budget.allocated}
-					{@const spent = budget.spent}
-					{@const remaining = budget.remaining}
-					{@const covers = summary.covers.filter(
+					{const budget = $derived(categoryBudgets[i])}
+					{const allocated = $derived(budget.allocated)}
+					{const spent = $derived(budget.spent)}
+					{const remaining = $derived(budget.remaining)}
+					{const covers = $derived(summary.covers.filter(
 						(c) => c.category.toLowerCase() === category.name.toLowerCase()
-					)}
-					{@const spentPct = allocated > 0 ? Math.min(100, (spent / allocated) * 100) : 0}
-					{@const overBudget = remaining < -OVERAGE_EPSILON}
+					))}
+					{const spentPct = $derived(allocated > 0 ? Math.min(100, (spent / allocated) * 100) : 0)}
+					{const overBudget = $derived(remaining < -OVERAGE_EPSILON)}
 					<div>
 						<div class="flex items-center justify-between gap-2">
 							<div class="flex min-w-0 items-center gap-2">
@@ -887,19 +903,25 @@
 			</div>
 		</Card>
 
-		<!-- Transactions -->
-		<Card title="Transactions" subtitle={describeRange(dateRange)}>
-			{#snippet header()}
-				{#if pagedResult.totalItems > 0}
-					<button class="btn btn-ghost btn-sm" onclick={exportCsv} title="Export as CSV">
-						<Icon name="download" class="size-4" />
-						<span class="hidden sm:inline">CSV</span>
-					</button>
-				{/if}
-				<Button size="sm" variant="soft" icon="plus" onclick={() => (showAddTransaction = true)}>
-					Add
-				</Button>
-			{/snippet}
+		<!-- Transactions: no card around the list, so its rows get the full page width -->
+		<section>
+			<div class="mb-4 flex items-start justify-between gap-3">
+				<div class="min-w-0">
+					<h2 class="text-lg font-semibold">Transactions</h2>
+					<p class="mt-0.5 text-sm text-base-content/55">{describeRange(dateRange)}</p>
+				</div>
+				<div class="flex shrink-0 items-center gap-1">
+					{#if pagedResult.totalItems > 0}
+						<button class="btn btn-ghost btn-sm" onclick={exportCsv} title="Export as CSV">
+							<Icon name="download" class="size-4" />
+							<span class="hidden sm:inline">CSV</span>
+						</button>
+					{/if}
+					<Button size="sm" variant="soft" icon="plus" onclick={() => (showAddTransaction = true)}>
+						Add
+					</Button>
+				</div>
+			</div>
 
 			<TransactionList
 				transactions={pagedResult.items}
@@ -909,7 +931,7 @@
 			/>
 
 			{#if pagedResult.totalItems > 0}
-				<div class="mt-5">
+				<div class="mt-6">
 					<Pagination
 						page={currentPage}
 						totalPages={pagedResult.totalPages}
@@ -918,7 +940,7 @@
 					/>
 				</div>
 			{/if}
-		</Card>
+		</section>
 	</div>
 
 	<!-- Add Transaction Modal -->
@@ -927,7 +949,6 @@
 			{wallet}
 			onSuccess={(tx) => {
 				showAddTransaction = false;
-				refreshPagedQuery();
 				promptCoverIfOver(tx);
 			}}
 		/>
@@ -1015,13 +1036,12 @@
 	<!-- Transfer Modal -->
 	<Modal bind:open={showTransfer} title="Transfer between wallets">
 		<svelte:boundary>
-			{@const allWallets = await getWallets()}
+			{const allWallets = $derived(await getWallets())}
 			<TransferForm
 				sourceWallet={wallet}
 				wallets={allWallets}
 				onSuccess={() => {
 					showTransfer = false;
-					refreshPagedQuery();
 				}}
 				onCancel={() => (showTransfer = false)}
 			/>
@@ -1046,7 +1066,7 @@
 				onSuccess={(tx) => {
 					const previous = transactionToEdit ?? undefined;
 					transactionToEdit = null;
-					refreshPagedQuery();
+					refreshAll();
 					promptCoverIfOver(tx, previous);
 				}}
 				onCancel={() => (transactionToEdit = null)}
@@ -1058,14 +1078,14 @@
 	<Modal open={!!coverRequest} title="Cover overage" onclose={() => (coverRequest = null)}>
 		{#if coverRequest}
 			<svelte:boundary>
-				{@const allWallets = await getWallets()}
+				{const allWallets = $derived(await getWallets())}
 				<CoverOverageForm
 					{wallet}
 					request={coverRequest}
 					wallets={allWallets}
 					onCovered={() => {
 						coverRequest = null;
-						refreshPagedQuery();
+						refreshAll();
 					}}
 					onSkip={() => (coverRequest = null)}
 				/>
