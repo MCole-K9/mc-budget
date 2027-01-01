@@ -267,7 +267,7 @@
 	</div>
 {:else}
 	<div
-		class="logo-mark flex min-h-dvh flex-col [--mark-size:clamp(26rem,55vw,52rem)] [--mark-x:calc(var(--mark-size)*-0.25)] [--mark-y:calc(100svh-var(--mark-size)*0.8)]"
+		class="logo-mark flex min-h-dvh flex-col [--mark-size:clamp(30.5rem,64.5vw,61rem)] [--mark-x:calc(var(--mark-size)*-0.25)] [--mark-y:calc(100svh-var(--mark-size)*0.8)]"
 	>
 		<header class="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
 			{@render logo()}

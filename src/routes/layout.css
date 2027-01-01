@@ -135,7 +135,7 @@
 		opacity: var(--mark-opacity, 4%);
 		mask: url('../lib/assets/logo-mark.svg') no-repeat;
 		mask-position: right var(--mark-x, -2.5rem) top var(--mark-y, -2.5rem);
-		mask-size: var(--mark-size, 14rem);
+		mask-size: var(--mark-size, 16.5rem);
 		pointer-events: none;
 	}
 }
