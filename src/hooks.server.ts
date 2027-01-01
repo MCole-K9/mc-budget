@@ -52,7 +52,10 @@ export const handle: Handle = async ({ event, resolve: resolveRequest }) => {
 		event.locals.pb.authStore.clear();
 	}
 
-	const routeId = event.route.id;
+	// A remote function call carries the route of the page that made it. It gets no redirect: the
+	// browser would take that for a successful save. Instead, each remote function checks the session
+	// itself or relies on PocketBase's access rules.
+	const routeId = event.isRemoteRequest ? null : event.route.id;
 	const isAuthenticated = !!event.locals.user;
 	const isApproved = event.locals.user?.approved === true;
 

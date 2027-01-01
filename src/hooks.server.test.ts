@@ -43,12 +43,13 @@ describe('session cookie', () => {
 });
 
 describe('sign-in check', () => {
-	function visit(routeId: string) {
+	function visit(routeId: string, isRemoteRequest = false) {
 		const event = {
 			request: new Request('http://localhost/'),
 			url: new URL(`http://localhost${routeId}`),
 			route: { id: routeId },
-			locals: {} as App.Locals
+			locals: {} as App.Locals,
+			isRemoteRequest
 		};
 		const resolve = async () => new Response('page');
 		return handle({ event, resolve } as unknown as Parameters<typeof handle>[0]);
@@ -69,5 +70,9 @@ describe('sign-in check', () => {
 
 	it.each(['/', '/auth/login', '/auth/register'])('leaves %s open', async (routeId) => {
 		expect((await visit(routeId)).status).toBe(200);
+	});
+
+	it('lets a remote function called from a protected page report the missing session', async () => {
+		expect((await visit('/presets', true)).status).toBe(200);
 	});
 });
