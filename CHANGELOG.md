@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.2](https://github.com/MCole-K9/mc-budget/compare/v1.9.1...v1.9.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* verify sessions on the server and move to SvelteKit 3 and PocketBase 0.44 ([#32](https://github.com/MCole-K9/mc-budget/issues/32)) ([3235890](https://github.com/MCole-K9/mc-budget/commit/3235890d3346ede18d3aca8f31cfe5e6c5b58bd1))
+
 ## [1.9.1](https://github.com/MCole-K9/mc-budget/compare/v1.9.0...v1.9.1) (2026-12-30)
 
 
