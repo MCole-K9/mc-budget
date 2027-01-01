@@ -4,6 +4,7 @@
 	import { scanReceipt } from '#lib/receipt.remote.ts';
 	import type { Transaction, Wallet } from '#lib/types/budget.ts';
 	import { todayYmd } from '#lib/utils/dateRange.ts';
+	import { CONNECTION_LOST_MESSAGE, submitOrKeepInput } from '#lib/utils/connection.ts';
 	import Select from './Select.svelte';
 	import Input from './Input.svelte';
 	import Button from './Button.svelte';
@@ -20,6 +21,7 @@
 
 	let isExpense = $state(true);
 	let isRecurring = $state(false);
+	let connectionLost = $state(false);
 	let lastResultId = $state(createTransaction.result?.id ?? '');
 	const todayLocal = todayYmd();
 
@@ -104,7 +106,13 @@
 	}
 </script>
 
-<form {...createTransaction} enctype="multipart/form-data" class="space-y-4">
+<form
+	{...createTransaction.enhance(async (form) => {
+		connectionLost = !(await submitOrKeepInput(form));
+	})}
+	enctype="multipart/form-data"
+	class="space-y-4"
+>
 	<input {...createTransaction.fields.walletId.as('hidden', wallet.id)} />
 	<input {...createTransaction.fields.isExpense.as('hidden', String(isExpense))} />
 	<input {...createTransaction.fields.today.as('hidden', todayLocal)} />
@@ -233,6 +241,11 @@
 			</div>
 		{/if}
 	</div>
+
+	<!-- Next to the button, because the top of the form can be out of view on a phone -->
+	{#if connectionLost}
+		<Alert type="error">{CONNECTION_LOST_MESSAGE}</Alert>
+	{/if}
 
 	<Button type="submit" variant="primary" class="w-full" loading={!!createTransaction.pending}>
 		Add transaction

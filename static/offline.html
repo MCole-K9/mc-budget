@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<title>Offline - MC Budget</title>
+		<!-- Shown by the service worker when the server can't be reached. Everything is inline,
+		     because nothing else can load at that moment. Colors match layout.css. -->
+		<style>
+			:root {
+				color-scheme: light;
+				--page: #f6f7fa;
+				--text: #171d29;
+				--primary: #4b54d9;
+				--on-primary: #f6f8ff;
+			}
+			:root[data-theme='dark'] {
+				color-scheme: dark;
+				--page: #0e1016;
+				--text: #e5e8ef;
+				--primary: #7f8cf9;
+				--on-primary: #0a0c1a;
+			}
+			body {
+				box-sizing: border-box;
+				min-height: 100dvh;
+				margin: 0;
+				padding: 1.5rem;
+				display: grid;
+				place-content: center;
+				justify-items: center;
+				text-align: center;
+				background: var(--page);
+				color: var(--text);
+				font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+				line-height: 1.5;
+			}
+			svg {
+				width: 4rem;
+				height: 4rem;
+			}
+			h1 {
+				margin: 1rem 0 0.25rem;
+				font-size: 1.5rem;
+			}
+			p {
+				max-width: 20rem;
+				margin: 0 0 1.5rem;
+				opacity: 0.7;
+			}
+			button {
+				padding: 0.625rem 1.25rem;
+				border: 0;
+				border-radius: 0.625rem;
+				background: var(--primary);
+				color: var(--on-primary);
+				font: inherit;
+				font-weight: 600;
+				cursor: pointer;
+			}
+		</style>
+		<script>
+			let theme;
+			try {
+				theme = localStorage.getItem('theme');
+			} catch {
+				// Storage unavailable; use the system preference
+			}
+			const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
+			document.documentElement.dataset.theme = theme || (prefersDark ? 'dark' : 'light');
+
+			// The address bar still holds the page that was asked for, so a reload opens it
+			addEventListener('online', () => location.reload());
+		</script>
+	</head>
+	<body>
+		<svg viewBox="0 0 512 512" aria-hidden="true">
+			<rect width="512" height="512" rx="114" fill="#0B1F3A"/>
+			<g transform="translate(25.13 20.63) scale(0.9018)">
+			<path fill="#FFFFFF" fill-rule="evenodd" d="M385.66 210.34A8 8 0 0 1 391.31 208L410.44 208A21.56 21.56 0 0 1 432 229.56L432 281A5 5 0 0 1 427 286L403.64 286A17.64 17.64 0 0 0 386 303.64L386 304.36A17.64 17.64 0 0 0 403.64 322L427 322A5 5 0 0 1 432 327L432 384A40 40 0 0 1 392 424L354 424A8 8 0 0 1 346 416L346 347.31A8 8 0 0 0 332.34 341.66L261.66 412.34A8 8 0 0 1 250.34 412.34L179.66 341.66A8 8 0 0 0 166 347.31L166 416A8 8 0 0 1 158 424L120 424A40 40 0 0 1 80 384L80 229.56A21.56 21.56 0 0 1 101.56 208L120.69 208A8 8 0 0 1 126.34 210.34L251.76 335.76A6 6 0 0 0 260.24 335.76Z"/>
+			<path fill="#00C2FF" fill-rule="evenodd" d="M102 169.54A22.54 22.54 0 0 1 124.54 147L387.46 147A22.54 22.54 0 0 1 410 169.54L410 187A6 6 0 0 1 404 193L384.27 193A6 6 0 0 0 380.03 194.76L260.24 314.54A6 6 0 0 1 251.76 314.54L131.97 194.76A6 6 0 0 0 127.73 193L108 193A6 6 0 0 1 102 187Z"/>
+			<path fill="#3D8BFF" fill-rule="evenodd" d="M124 114.66A16.66 16.66 0 0 1 140.66 98L371.34 98A16.66 16.66 0 0 1 388 114.66L388 126A6 6 0 0 1 382 132L130 132A6 6 0 0 1 124 126Z"/>
+			</g>
+		</svg>
+		<h1>Can't reach MC Budget</h1>
+		<p>Check your internet connection. Your budget is safe and opens again when you're back.</p>
+		<button type="button" onclick="location.reload()">Try again</button>
+	</body>
+</html>

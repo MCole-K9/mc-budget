@@ -4,6 +4,7 @@
 	import type { Wallet } from '#lib/types/budget.ts';
 	import Select from './Select.svelte';
 	import { todayYmd } from '#lib/utils/dateRange.ts';
+	import { CONNECTION_LOST_MESSAGE, submitOrKeepInput } from '#lib/utils/connection.ts';
 	import Input from './Input.svelte';
 	import Button from './Button.svelte';
 	import Alert from './Alert.svelte';
@@ -27,6 +28,7 @@
 	const notifySuccess = () => onSuccess?.();
 	const todayLocal = todayYmd();
 
+	let connectionLost = $state(false);
 	let lastResultId = untrack(() => transfer.result?.debit?.id ?? '');
 
 	$effect(() => {
@@ -38,7 +40,12 @@
 	});
 </script>
 
-<form {...transfer} class="space-y-4">
+<form
+	{...transfer.enhance(async (form) => {
+		connectionLost = !(await submitOrKeepInput(form));
+	})}
+	class="space-y-4"
+>
 	<input {...transfer.fields.sourceWalletId.as('hidden', sourceWallet.id)} />
 
 	{#each transfer.fields.allIssues() as issue (issue.message)}
@@ -91,6 +98,10 @@
 			label="Date"
 			required
 		/>
+
+		{#if connectionLost}
+			<Alert type="error">{CONNECTION_LOST_MESSAGE}</Alert>
+		{/if}
 
 		<div class="flex gap-2 pt-2">
 			{#if onCancel}

@@ -5,9 +5,9 @@
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 	import { auth } from '#lib/stores/auth.svelte.ts';
 	import { logout } from '#lib/auth.remote.ts';
-	import { afterNavigate, goto, refreshAll } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
+	import { page, updated } from '$app/state';
 
 	let { data, children } = $props();
 
@@ -18,6 +18,12 @@
 	// SvelteKit can reuse query results from an earlier visit, so load new data at each page change
 	afterNavigate(({ type }) => {
 		if (type !== 'enter' && auth.user) refreshAll();
+	});
+
+	// An installed app can stay open for weeks. After a new release, make the next page change a
+	// full load, so the app doesn't keep running old code.
+	beforeNavigate(({ willUnload, to }) => {
+		if (updated.current && !willUnload && to?.url) location.href = to.url.href;
 	});
 
 	async function handleLogout() {
