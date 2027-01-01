@@ -14,6 +14,7 @@
 	} from '#lib/transactions.remote.ts';
 	import type { Transaction, SavedPeriod } from '#lib/types/budget.ts';
 	import AuthGuard from '#lib/components/AuthGuard.svelte';
+	import Amount from '#lib/components/Amount.svelte';
 	import Card from '#lib/components/Card.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -451,6 +452,25 @@
 	<title>{wallet.name} - MC Budget</title>
 </svelte:head>
 
+<!-- A period total: beside its label in a narrow card, under it in a wide one -->
+{#snippet total(label: string, amount: number, tone?: string, note?: string)}
+	<div class="flex flex-wrap items-baseline justify-between gap-x-4 @lg:block">
+		<dt class="text-sm text-base-content/70">{label}</dt>
+		<dd class={['min-w-0 flex-1 text-right font-semibold @lg:mt-0.5 @lg:text-left', tone]}>
+			<Amount
+				value={formatCurrency(amount, wallet.currency)}
+				pair={formatCurrency(
+					Math.abs(effectivePeriodIncome) > Math.abs(totalSpent) ? effectivePeriodIncome : totalSpent,
+					wallet.currency
+				)}
+			/>
+		</dd>
+		{#if note}
+			<dd class="w-full text-right text-xs text-base-content/65 @lg:mt-1 @lg:text-left">{note}</dd>
+		{/if}
+	</div>
+{/snippet}
+
 <AuthGuard>
 	<div class="space-y-6">
 		{#if error}
@@ -523,8 +543,8 @@
 			</PageHeader>
 
 			<!-- Balance and period totals -->
-			<div class="-mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
-				<div class="logo-mark surface col-span-2 p-5 sm:col-span-1">
+			<div class="-mt-2 grid gap-3 lg:grid-cols-3">
+				<div class="logo-mark surface p-5">
 					<div class="flex items-center justify-between">
 						<p class="eyebrow">Balance</p>
 						<button
@@ -537,8 +557,8 @@
 							<Icon name="refresh" class={['size-3.5', reconciling && 'animate-spin']} />
 						</button>
 					</div>
-					<p class="mt-1 text-3xl font-bold tracking-tight tabular-nums">
-						{formatCurrency(balanceToday, wallet.currency)}
+					<p class="mt-1 font-bold">
+						<Amount value={formatCurrency(balanceToday, wallet.currency)} size="1.875rem" />
 					</p>
 					{#if upcoming[walletId]}
 						<p class="mt-1 text-xs text-base-content/65">
@@ -549,38 +569,58 @@
 						{wallet.currency} · {wallet.budget_type === 'fixed' ? 'Fixed limits' : '% of income'}
 					</p>
 				</div>
-				{#if wallet.budget_type !== 'fixed'}
-					<div class="surface p-4 sm:p-5">
-						<p class="eyebrow">Available · {periodLabel}</p>
-						<p
-							class={[
-								'mt-1 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl',
-								effectivePeriodIncome < 0 ? 'text-error' : 'text-success'
-							]}
-						>
-							{formatCurrency(effectivePeriodIncome, wallet.currency)}
-						</p>
-						<p class="mt-1 text-xs text-base-content/65">
-							{availableParts
-								.map((p) => `${p.label} ${formatSignedCurrency(p.amount, wallet.currency)}`)
-								.join(' · ') || 'No money came in'}
-						</p>
-					</div>
-				{/if}
-				<div class={['surface p-4 sm:p-5', wallet.budget_type === 'fixed' && 'col-span-2']}>
-					<p class="eyebrow">Spent · {periodLabel}</p>
-					<p
+				<!-- Each total has a whole line, so long amounts fit. What adds up to Available opens below -->
+				<section class="@container surface p-5 lg:col-span-2">
+					<h2 class="eyebrow">{periodLabel}</h2>
+					<dl
 						class={[
-							'mt-1 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl',
-							totalSpent > 0 && 'text-error'
+							'mt-2 grid gap-2 @lg:gap-6',
+							wallet.budget_type !== 'fixed' && '@lg:grid-cols-2'
 						]}
 					>
-						{formatCurrency(totalSpent, wallet.currency)}
-					</p>
-					<p class="mt-1 text-xs text-base-content/65">
-						of {formatCurrency(totalAllocated, wallet.currency)} budgeted
-					</p>
-				</div>
+						{#if wallet.budget_type !== 'fixed'}
+							{@render total(
+								'Available',
+								effectivePeriodIncome,
+								effectivePeriodIncome < 0 ? 'text-error' : 'text-success',
+								availableParts.length === 0
+									? 'No money came in'
+									: availableParts.length === 1
+										? `${availableParts[0].label} only`
+										: undefined
+							)}
+						{/if}
+						{@render total(
+							'Spent',
+							totalSpent,
+							totalSpent > 0 ? 'text-error' : undefined,
+							`of ${formatCurrency(totalAllocated, wallet.currency)} budgeted`
+						)}
+					</dl>
+					{#if wallet.budget_type !== 'fixed' && availableParts.length > 1}
+						<details class="group mt-3 border-t border-base-300/70 pt-1.5 text-sm">
+							<summary
+								class="-mx-2 -mb-1.5 flex cursor-pointer list-none items-center justify-between gap-3 rounded-field px-2 py-2 text-base-content/70 outline-none hover:text-base-content focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-details-marker]:hidden"
+							>
+								What makes up Available
+								<Icon
+									name="chevron-down"
+									class="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+								/>
+							</summary>
+							<dl class="mt-3 space-y-1.5">
+								{#each availableParts as part (part.label)}
+									<div class="flex items-baseline justify-between gap-4">
+										<dt class="text-base-content/65">{part.label}</dt>
+										<dd class="font-medium tabular-nums">
+											{formatSignedCurrency(part.amount, wallet.currency)}
+										</dd>
+									</div>
+								{/each}
+							</dl>
+						</details>
+					{/if}
+				</section>
 			</div>
 		</div>
 

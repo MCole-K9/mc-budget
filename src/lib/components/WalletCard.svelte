@@ -5,6 +5,7 @@
 	import { balanceAsOf } from '#lib/utils/balance.ts';
 	import { todayYmd } from '#lib/utils/dateRange.ts';
 	import { formatCurrency } from '#lib/utils/format.ts';
+	import Amount from './Amount.svelte';
 	import Icon from './Icon.svelte';
 
 	interface Props {
@@ -45,8 +46,8 @@
 		/>
 	</div>
 
-	<p class="mt-5 text-[1.75rem] leading-none font-bold tracking-tight tabular-nums">
-		{formatCurrency(balance, wallet.currency)}
+	<p class="mt-4 font-bold">
+		<Amount value={formatCurrency(balance, wallet.currency)} size="1.75rem" />
 	</p>
 
 	<div class="mt-auto pt-5">

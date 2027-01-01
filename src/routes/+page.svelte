@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { getArchivedWallets, getUpcomingTotals, getWallets } from '#lib/wallets.remote.ts';
 	import { getAllTransactionsPaged, getAllTransactionsSummary } from '#lib/transactions.remote.ts';
+	import Amount from '#lib/components/Amount.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import WalletCard from '#lib/components/WalletCard.svelte';
 	import StatCard from '#lib/components/StatCard.svelte';
@@ -139,13 +140,11 @@
 				<p class="text-xs font-semibold tracking-wider uppercase opacity-85">Total balance</p>
 				<div class="relative mt-2 space-y-1">
 					{#each balances as [currency, total] (currency)}
-						<p
-							class={[
-								'font-bold tracking-tight tabular-nums',
-								balances.length > 1 ? 'text-2xl' : 'text-4xl'
-							]}
-						>
-							{formatCurrency(total, currency)}
+						<p class="font-bold">
+							<Amount
+								value={formatCurrency(total, currency)}
+								size={balances.length > 1 ? '1.5rem' : '2.25rem'}
+							/>
 						</p>
 					{/each}
 				</div>

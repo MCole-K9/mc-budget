@@ -304,6 +304,8 @@ Colors come from the two themes in `src/routes/layout.css`, taken from the logo.
 
 Keep surfaces flat, without gradients. `logo-mark` puts one huge, faint logo running off the edge of a box; it is for the balance cards and the signed-out pages only.
 
+Show totals with `Amount.svelte`: it stays on one line and shrinks to fit, so long amounts such as `JMD 1,234,567.00` are never cut off.
+
 ## UI SDK
 
 Behavior that daisyUI's CSS can't give (focus, arrow keys, typing to find an item, swipe to close, popup placement) comes from [UI SDK](https://ui-sdk.dev/docs), styled with daisyUI and Tailwind classes. It is a beta: keep `@ui-sdk/core` and `@ui-sdk/svelte` pinned to the same exact version, and try the dialogs, menus and the category list on a phone and with the keyboard after each upgrade. Its docs ship in `node_modules/@ui-sdk/svelte/docs`.
