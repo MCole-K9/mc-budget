@@ -3,6 +3,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
+	import Logo from '#lib/components/Logo.svelte';
 	import { auth } from '#lib/stores/auth.svelte.ts';
 	import { logout } from '#lib/auth.remote.ts';
 	import { afterNavigate, goto, refreshAll } from '$app/navigation';
@@ -69,11 +70,7 @@
 <!-- eslint-disable svelte/no-navigation-without-resolve -- nav hrefs are built with resolve() above -->
 {#snippet logo()}
 	<a href={resolve('/')} class="flex items-center gap-2.5 font-semibold tracking-tight">
-		<span
-			class="grid size-8 place-items-center rounded-lg bg-primary text-primary-content shadow-sm shadow-primary/30"
-		>
-			<Icon name="wallet" class="size-[18px]" />
-		</span>
+		<Logo class="size-8" />
 		<span class="text-[1.05rem]">MC Budget</span>
 	</a>
 {/snippet}
