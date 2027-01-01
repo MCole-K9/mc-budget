@@ -92,7 +92,12 @@
 			amount = result.amount;
 			description = result.description;
 			date = result.date;
-			if (result.suggestedCategory) selectedCategory = result.suggestedCategory;
+			const suggested = result.suggestedCategory?.trim().toLowerCase();
+			if (suggested) {
+				// The AI can change the letter case or make up a name. Without a match, the user must choose
+				selectedCategory =
+					wallet.categories.find((c) => c.name.toLowerCase() === suggested)?.name ?? '';
+			}
 			scanned = true;
 		} catch (err) {
 			scanError = err instanceof Error ? err.message : 'Failed to scan receipt';
@@ -157,12 +162,7 @@
 			bind:value={description}
 		/>
 
-		<Input
-			{...createTransaction.fields.date.as('date')}
-			label="Date"
-			required
-			bind:value={date}
-		/>
+		<Input {...createTransaction.fields.date.as('date')} label="Date" required bind:value={date} />
 	</div>
 
 	<!-- Receipt upload + scan -->

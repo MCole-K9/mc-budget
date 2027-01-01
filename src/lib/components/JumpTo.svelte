@@ -40,7 +40,7 @@
 			label: 'Wallets',
 			entries: wallets.map((w) => ({
 				id: `wallet-${w.id}`,
-				label: w.name,
+				label: `${w.name} · ${w.currency}`,
 				icon: 'wallet',
 				run: () => goto(resolve('/wallets/[id]', { id: w.id }))
 			}))
@@ -49,7 +49,7 @@
 			label: 'Add a transaction',
 			entries: wallets.map((w) => ({
 				id: `add-${w.id}`,
-				label: `Add to ${w.name}`,
+				label: `Add to ${w.name} · ${w.currency}`,
 				icon: 'plus',
 				keywords: ['new', 'expense', 'income', 'transaction'],
 				run: () => openAddTransaction(w.id)
