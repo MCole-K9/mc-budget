@@ -97,9 +97,10 @@ export function getEffectiveIncome(
 }
 
 /**
- * A percentage wallet's totals for a period: `toBudget` − `spent` = `left`. Cover money counts here,
- * so `left` is what the categories have left together. It is also the wallet's closing balance when
- * the period holds all of its money (see holdsWholeBalance).
+ * A percentage wallet's totals for a period: `toBudget` (shown as Total budget) − `spent` = `left`
+ * (shown as Available). Cover money counts here, so `left` is what the categories have left
+ * together. It is also the wallet's closing balance when the period holds all of its money (see
+ * holdsWholeBalance).
  */
 export function getPeriodTotals(
 	wallet: Wallet,

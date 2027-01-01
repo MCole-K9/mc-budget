@@ -306,7 +306,7 @@ Keep surfaces flat, without gradients. `logo-mark` puts one huge, faint logo run
 
 Show totals with `Amount.svelte`: it stays on one line and shrinks to fit, so long amounts such as `JMD 1,234,567.00` are never cut off.
 
-On a percentage wallet, `getPeriodTotals` gives the card's three figures: **Money to budget** minus **Spent** is **Left**. Left equals the balance when the period holds all of the wallet's money; otherwise the page says why it differs. Don't label money to budget as "available", since it still includes what was spent.
+On a percentage wallet, `getPeriodTotals` gives the card's three figures: **Total budget** minus **Spent** is **Available**. Available equals the balance when the period holds all of the wallet's money; otherwise the page says why it differs. Never show the total budget as available, since it still includes what was spent.
 
 ## UI SDK
 

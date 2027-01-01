@@ -354,7 +354,7 @@
 	const totals = $derived(getPeriodTotals(wallet, summary, dateRange));
 	const budgetParts = $derived(getBudgetParts(wallet, summary, dateRange));
 
-	// Why what's left differs from the balance shown beside it, when it does
+	// Why the available money differs from the balance shown beside it, when it does
 	const leftNote = $derived.by(() => {
 		if (Math.abs(totals.left - balanceToday) < OVERAGE_EPSILON) return undefined;
 		if (!holdsWholeBalance(wallet, summary, dateRange)) return 'From this period only';
@@ -476,7 +476,7 @@
 {/snippet}
 
 {#snippet toBudget()}
-	<span class="shrink-0">Money to budget</span>
+	<span class="shrink-0">Total budget</span>
 	<span
 		class={[
 			'min-w-0 flex-1 text-right font-medium',
@@ -585,7 +585,7 @@
 						{wallet.currency} · {wallet.budget_type === 'fixed' ? 'Fixed limits' : '% of income'}
 					</p>
 				</div>
-				<!-- Each total has a whole line, so long amounts fit. The money there was to budget is the last line,
+				<!-- Each total has a whole line, so long amounts fit. The total budget is the last line,
 				     and opens to show what it is made of -->
 				<section class="@container surface p-5 lg:col-span-2">
 					<h2 class="eyebrow">{periodLabel}</h2>
@@ -597,7 +597,7 @@
 					>
 						{#if wallet.budget_type !== 'fixed'}
 							{@render total(
-								totals.left < 0 ? 'Over by' : 'Left',
+								totals.left < 0 ? 'Over budget by' : 'Available',
 								Math.abs(totals.left),
 								'1.5rem',
 								totals.left < 0 ? 'text-error' : 'text-success',
