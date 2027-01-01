@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.10.1](https://github.com/MCole-K9/mc-budget/compare/v1.10.0...v1.10.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* keep wallet totals and the period picker inside their space ([#44](https://github.com/MCole-K9/mc-budget/issues/44)) ([51a008c](https://github.com/MCole-K9/mc-budget/commit/51a008c6a87b02b4577d76e405bf316cb9c7b25f))
+* show what is left in a wallet as Available ([#46](https://github.com/MCole-K9/mc-budget/issues/46)) ([deb1e9b](https://github.com/MCole-K9/mc-budget/commit/deb1e9bb1ffaa5aa6da26fbdbf88d36d8c87e305))
+
 ## [1.10.0](https://github.com/MCole-K9/mc-budget/compare/v1.9.2...v1.10.0) (2027-01-01)
 
 
