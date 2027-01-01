@@ -20,12 +20,22 @@
 		onchange: (value: string) => void;
 		/** Stretch options to equal widths across the full width */
 		fill?: boolean;
+		/** Leave out the track behind the options, when what is around them already draws one */
+		bare?: boolean;
 		/** Accessible name for the group */
 		label?: string;
 		class?: ClassValue;
 	}
 
-	let { options, value, onchange, fill = false, label, class: className }: Props = $props();
+	let {
+		options,
+		value,
+		onchange,
+		fill = false,
+		bare = false,
+		label,
+		class: className
+	}: Props = $props();
 
 	const checked = $derived(options.some((o) => o.value === value) ? value : null);
 
@@ -46,7 +56,8 @@
 	onValueChange={(next) => next && onchange(next)}
 	aria-label={label}
 	class={[
-		'relative isolate gap-1 rounded-field bg-base-300/60 p-1',
+		'relative isolate gap-1 p-1',
+		!bare && 'rounded-field bg-base-300/60',
 		fill ? 'grid auto-cols-fr grid-flow-col' : 'inline-flex',
 		className
 	]}

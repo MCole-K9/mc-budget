@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ClassValue } from 'svelte/elements';
+	import Amount from './Amount.svelte';
 	import Icon, { type IconName } from './Icon.svelte';
 
 	interface Props {
@@ -40,14 +41,8 @@
 		{/if}
 		<p class="truncate eyebrow">{label}</p>
 	</div>
-	<p
-		class={[
-			'mt-2 truncate text-lg font-semibold tracking-tight tabular-nums sm:text-xl',
-			toneClasses[tone].text
-		]}
-		title={value}
-	>
-		{value}
+	<p class={['mt-2 font-semibold', toneClasses[tone].text]}>
+		<Amount {value} size="1.25rem" />
 	</p>
 	{#if caption}
 		<p class="mt-0.5 truncate text-xs text-base-content/65">{caption}</p>
