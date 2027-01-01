@@ -306,6 +306,8 @@ Keep surfaces flat, without gradients. `logo-mark` puts one huge, faint logo run
 
 Show totals with `Amount.svelte`: it stays on one line and shrinks to fit, so long amounts such as `JMD 1,234,567.00` are never cut off.
 
+On a percentage wallet, `getPeriodTotals` gives the card's three figures: **Total budget** minus **Spent** is **Available**. Available equals the balance when the period holds all of the wallet's money; otherwise the page says why it differs. Never show the total budget as available, since it still includes what was spent.
+
 ## UI SDK
 
 Behavior that daisyUI's CSS can't give (focus, arrow keys, typing to find an item, swipe to close, popup placement) comes from [UI SDK](https://ui-sdk.dev/docs), styled with daisyUI and Tailwind classes. It is a beta: keep `@ui-sdk/core` and `@ui-sdk/svelte` pinned to the same exact version, and try the dialogs, menus and the category list on a phone and with the keyboard after each upgrade. Its docs ship in `node_modules/@ui-sdk/svelte/docs`.
