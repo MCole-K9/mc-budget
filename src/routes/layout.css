@@ -116,19 +116,28 @@
 @utility brand-panel {
 	color: #ffffff;
 	background-color: #0b1f3a;
-	background-image:
-		radial-gradient(
-			90% 140% at 100% 0%,
-			color-mix(in oklab, #00c2ff 38%, transparent),
-			transparent 60%
-		),
-		radial-gradient(
-			70% 120% at 80% 110%,
-			color-mix(in oklab, #3d8bff 40%, transparent),
-			transparent 65%
-		);
 	border: 1px solid color-mix(in oklab, #00c2ff 22%, transparent);
 	border-radius: var(--radius-box);
+}
+
+/* The logo, repeated and faint, behind what is in the box. It takes the box's text color, so it
+   works in light and dark. --texture sets its strength; keep it low enough to read text over.
+   --texture-width keeps it to the right side, clear of amounts; 6rem steps never cut a logo */
+@utility logo-texture {
+	position: relative;
+	isolation: isolate;
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0 0 0 auto;
+		width: var(--texture-width, 100%);
+		z-index: -1;
+		border-radius: inherit;
+		background-color: currentColor;
+		opacity: var(--texture, 4%);
+		mask: url('../lib/assets/logo-texture.svg') 100% 0 / 6rem;
+		pointer-events: none;
+	}
 }
 
 /* Popups from UI SDK: menus, the category list and the search box share one surface */

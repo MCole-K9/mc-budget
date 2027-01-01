@@ -266,7 +266,7 @@
 		</nav>
 	</div>
 {:else}
-	<div class="flex min-h-dvh flex-col">
+	<div class="logo-texture flex min-h-dvh flex-col">
 		<header class="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
 			{@render logo()}
 			<div class="flex items-center gap-1 sm:gap-2">

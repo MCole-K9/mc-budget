@@ -518,7 +518,7 @@
 
 			<!-- Balance and period totals -->
 			<div class="-mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
-				<div class="surface col-span-2 p-5 sm:col-span-1">
+				<div class="logo-texture surface col-span-2 p-5 [--texture-width:12rem] sm:col-span-1">
 					<div class="flex items-center justify-between">
 						<p class="eyebrow">Balance</p>
 						<button

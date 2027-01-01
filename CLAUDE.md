@@ -302,6 +302,8 @@ Use DaisyUI classes:
 
 Colors come from the two themes in `src/routes/layout.css`, taken from the logo. Use `text-brand` and `bg-brand/10` for links, the current page and icon chips, `btn-primary` for the main action, and at least `text-base-content/65` for small text so it stays readable.
 
+Keep surfaces flat, without gradients. `logo-texture` puts the logo faintly behind a box; it is for the balance cards and the signed-out pages only.
+
 ## UI SDK
 
 Behavior that daisyUI's CSS can't give (focus, arrow keys, typing to find an item, swipe to close, popup placement) comes from [UI SDK](https://ui-sdk.dev/docs), styled with daisyUI and Tailwind classes. It is a beta: keep `@ui-sdk/core` and `@ui-sdk/svelte` pinned to the same exact version, and try the dialogs, menus and the category list on a phone and with the keyboard after each upgrade. Its docs ship in `node_modules/@ui-sdk/svelte/docs`.
