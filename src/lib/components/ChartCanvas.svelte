@@ -4,6 +4,7 @@
 	import { theme } from '#lib/stores/theme.svelte.ts';
 
 	interface Props {
+		/** Dataset colors can also be names of theme colors, like `--color-success` */
 		config: ChartConfiguration;
 		class?: ClassValue;
 	}
@@ -21,6 +22,17 @@
 		return value;
 	}
 
+	function withThemeColors(source: ChartConfiguration): ChartConfiguration {
+		const color = (value: unknown) =>
+			typeof value === 'string' && value.startsWith('--') ? cssColor(value) : value;
+		const datasets = source.data.datasets.map((dataset) => ({
+			...dataset,
+			backgroundColor: color(dataset.backgroundColor),
+			borderColor: color(dataset.borderColor)
+		}));
+		return { ...source, data: { ...source.data, datasets } } as ChartConfiguration;
+	}
+
 	$effect(() => {
 		// Re-create the chart when the theme changes so text and gridlines stay legible
 		void theme.current;
@@ -32,9 +44,9 @@
 		import('chart.js/auto').then(({ Chart }) => {
 			if (cancelled || !canvas) return;
 			Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-			Chart.defaults.color = cssColor('--color-base-content', 0.6);
+			Chart.defaults.color = cssColor('--color-base-content', 0.7);
 			Chart.defaults.borderColor = cssColor('--color-base-content', 0.08);
-			chart = new Chart(canvas, currentConfig);
+			chart = new Chart(canvas, withThemeColors(currentConfig));
 		});
 		return () => {
 			cancelled = true;

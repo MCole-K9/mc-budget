@@ -18,8 +18,8 @@
 		<button
 			type="button"
 			class={[
-				'group flex h-full flex-col surface p-4 text-left transition-all hover:border-primary/40 hover:shadow-md',
-				isSelected && 'border-primary ring-2 ring-primary/20'
+				'group flex h-full flex-col surface p-4 text-left transition-all hover:border-brand/40 hover:shadow-md',
+				isSelected && 'border-brand ring-2 ring-brand/20'
 			]}
 			onclick={() => onselect(preset)}
 		>
@@ -29,11 +29,11 @@
 					name={isSelected ? 'circle-check' : 'chevron-right'}
 					class={[
 						'size-4',
-						isSelected ? 'text-primary' : 'text-base-content/30 group-hover:text-base-content/60'
+						isSelected ? 'text-brand' : 'text-base-content/45 group-hover:text-base-content/65'
 					]}
 				/>
 			</div>
-			<p class="mt-1 text-sm text-base-content/55">{preset.description}</p>
+			<p class="mt-1 text-sm text-base-content/65">{preset.description}</p>
 			<div class="mt-auto pt-4">
 				{#if budgetType === 'percentage'}
 					<div class="flex h-1.5 gap-0.5 overflow-hidden rounded-full">
@@ -48,10 +48,10 @@
 				{/if}
 				<div class="mt-2.5 flex flex-wrap gap-x-3 gap-y-1">
 					{#each preset.categories as category (category.name)}
-						<span class="flex items-center gap-1.5 text-xs text-base-content/60">
+						<span class="flex items-center gap-1.5 text-xs text-base-content/65">
 							<span class="size-2 rounded-full" style:background-color={category.color}></span>
 							{category.name}{#if budgetType === 'percentage'}
-								<span class="text-base-content/40 tabular-nums">{category.percentage}%</span>
+								<span class="text-base-content/65 tabular-nums">{category.percentage}%</span>
 							{/if}
 						</span>
 					{/each}

@@ -257,12 +257,12 @@ migrate(
 
 ## Remote Function Files
 
-| File                     | Functions                                             |
-| ------------------------ | ----------------------------------------------------- |
-| `wallets.remote.ts`      | getWallets, getWallet, createWallet, deleteWallet     |
-| `transactions.remote.ts` | getTransactions, createTransaction, deleteTransaction |
-| `presets.remote.ts`      | getPresets (prerendered), getPreset                   |
-| `auth.remote.ts`         | login (form), register (form), logout, refreshAuth    |
+| File                     | Functions                                                                        |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| `wallets.remote.ts`      | getWallets, getWallet, createWallet, deleteWallet                                |
+| `transactions.remote.ts` | getTransactions, createTransaction, deleteTransaction                            |
+| `presets.remote.ts`      | getPresets (prerendered), getPreset                                              |
+| `auth.remote.ts`         | login (form), register (form), logout, refreshAuth                               |
 | `budgetCovers.remote.ts` | getCategoryBudgetsForDate, checkCategoryBudgets, coverOverage, removeBudgetCover |
 
 ## Validation Rules
@@ -299,6 +299,18 @@ Use DaisyUI classes:
 - Forms: `input input-bordered`, `select select-bordered`
 - Alerts: `alert alert-error`, `alert-success`
 - Loading: `loading loading-spinner`
+
+Colors come from the two themes in `src/routes/layout.css`, taken from the logo. Use `text-brand` and `bg-brand/10` for links, the current page and icon chips, `btn-primary` for the main action, and at least `text-base-content/65` for small text so it stays readable.
+
+Keep surfaces flat, without gradients. `logo-mark` puts one huge, faint logo running off the edge of a box; it is for the balance cards and the signed-out pages only.
+
+## UI SDK
+
+Behavior that daisyUI's CSS can't give (focus, arrow keys, typing to find an item, swipe to close, popup placement) comes from [UI SDK](https://ui-sdk.dev/docs), styled with daisyUI and Tailwind classes. It is a beta: keep `@ui-sdk/core` and `@ui-sdk/svelte` pinned to the same exact version, and try the dialogs, menus and the category list on a phone and with the keyboard after each upgrade. Its docs ship in `node_modules/@ui-sdk/svelte/docs`.
+
+- Dialogs: use `Modal.svelte`. It is a sheet on small touch screens.
+- Menus: `Menu` from `@ui-sdk/svelte/menu` with the `popup` and `popup-item` classes
+- Confirmations: `toast.success('Saved')` from `@ui-sdk/svelte/toast`; `Toaster.svelte` in the root layout shows them
 
 ## Testing
 

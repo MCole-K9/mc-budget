@@ -2,6 +2,13 @@ import { browser } from '$app/env';
 
 type Theme = 'light' | 'dark';
 
+function applyTheme(theme: Theme) {
+	document.documentElement.setAttribute('data-theme', theme);
+	// The title bar of the installed app; app.html holds its two colors
+	const titleBar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+	if (titleBar) titleBar.content = titleBar.dataset[theme] ?? '';
+}
+
 class ThemeStore {
 	current = $state<Theme>('light');
 
@@ -10,7 +17,7 @@ class ThemeStore {
 			const stored = localStorage.getItem('theme') as Theme | null;
 			const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 			this.current = stored || (prefersDark ? 'dark' : 'light');
-			document.documentElement.setAttribute('data-theme', this.current);
+			applyTheme(this.current);
 		}
 	}
 
@@ -18,7 +25,7 @@ class ThemeStore {
 		this.current = value;
 		if (browser) {
 			localStorage.setItem('theme', value);
-			document.documentElement.setAttribute('data-theme', value);
+			applyTheme(value);
 		}
 	}
 

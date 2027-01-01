@@ -4,7 +4,8 @@
 	import { scanReceipt } from '#lib/receipt.remote.ts';
 	import type { Transaction, Wallet } from '#lib/types/budget.ts';
 	import { todayYmd } from '#lib/utils/dateRange.ts';
-	import Select from './Select.svelte';
+	import { CONNECTION_LOST_MESSAGE, submitOrKeepInput } from '#lib/utils/connection.ts';
+	import CategoryPicker from './CategoryPicker.svelte';
 	import Input from './Input.svelte';
 	import Button from './Button.svelte';
 	import Alert from './Alert.svelte';
@@ -20,6 +21,7 @@
 
 	let isExpense = $state(true);
 	let isRecurring = $state(false);
+	let connectionLost = $state(false);
 	let lastResultId = $state(createTransaction.result?.id ?? '');
 	const todayLocal = todayYmd();
 
@@ -38,10 +40,6 @@
 	let scanLoading = $state(false);
 	let scanError = $state('');
 	let scanned = $state(false);
-
-	const categoryOptions = $derived(
-		wallet.categories.map((c) => ({ value: c.name, label: c.name }))
-	);
 
 	const dayOptions = Array.from({ length: 28 }, (_, i) => ({
 		value: String(i + 1),
@@ -94,7 +92,12 @@
 			amount = result.amount;
 			description = result.description;
 			date = result.date;
-			if (result.suggestedCategory) selectedCategory = result.suggestedCategory;
+			const suggested = result.suggestedCategory?.trim().toLowerCase();
+			if (suggested) {
+				// The AI can change the letter case or make up a name. Without a match, the user must choose
+				selectedCategory =
+					wallet.categories.find((c) => c.name.toLowerCase() === suggested)?.name ?? '';
+			}
 			scanned = true;
 		} catch (err) {
 			scanError = err instanceof Error ? err.message : 'Failed to scan receipt';
@@ -104,7 +107,13 @@
 	}
 </script>
 
-<form {...createTransaction} enctype="multipart/form-data" class="space-y-4">
+<form
+	{...createTransaction.enhance(async (form) => {
+		connectionLost = !(await submitOrKeepInput(form));
+	})}
+	enctype="multipart/form-data"
+	class="space-y-4"
+>
 	<input {...createTransaction.fields.walletId.as('hidden', wallet.id)} />
 	<input {...createTransaction.fields.isExpense.as('hidden', String(isExpense))} />
 	<input {...createTransaction.fields.today.as('hidden', todayLocal)} />
@@ -119,12 +128,13 @@
 	<label class="flex flex-col gap-1.5">
 		<span class="text-sm font-medium text-base-content/80">Amount</span>
 		<span class="input input-lg w-full">
-			<span class="text-base-content/40">{wallet.currency}</span>
+			<span class="text-base-content/65">{wallet.currency}</span>
 			<input
 				{...createTransaction.fields.amount.as('number')}
 				placeholder="0.00"
 				min="0.01"
 				step="0.01"
+				inputmode="decimal"
 				required
 				class="text-xl font-semibold tabular-nums"
 				bind:value={amount}
@@ -133,13 +143,8 @@
 	</label>
 
 	{#if isExpense}
-		<Select
-			{...createTransaction.fields.category.as('select')}
-			label="Category"
-			options={categoryOptions}
-			required
-			bind:value={selectedCategory}
-		/>
+		<input {...createTransaction.fields.category.as('hidden', selectedCategory)} />
+		<CategoryPicker categories={wallet.categories} bind:value={selectedCategory} />
 	{:else}
 		<Input
 			{...createTransaction.fields.incomeSource.as('text')}
@@ -157,24 +162,19 @@
 			bind:value={description}
 		/>
 
-		<Input
-			{...createTransaction.fields.date.as('date')}
-			label="Date"
-			required
-			bind:value={date}
-		/>
+		<Input {...createTransaction.fields.date.as('date')} label="Date" required bind:value={date} />
 	</div>
 
 	<!-- Receipt upload + scan -->
 	<div class="rounded-box border border-dashed border-base-300 p-3">
 		<div class="flex items-center justify-between gap-2">
 			<span class="flex items-center gap-2 text-sm font-medium text-base-content/80">
-				<Icon name="receipt" class="size-4 text-base-content/50" />
-				Receipt <span class="font-normal text-base-content/45">(optional)</span>
+				<Icon name="receipt" class="size-4 text-base-content/65" />
+				Receipt <span class="font-normal text-base-content/65">(optional)</span>
 			</span>
 			{#if selectedFile}
 				{#if scanLoading}
-					<span class="flex items-center gap-1.5 text-xs text-base-content/55">
+					<span class="flex items-center gap-1.5 text-xs text-base-content/65">
 						<span class="loading loading-xs loading-spinner"></span> Scanning…
 					</span>
 				{:else if scanned}
@@ -199,7 +199,7 @@
 		{#if scanError}
 			<p class="mt-2 text-xs text-error">{scanError}</p>
 		{:else if !selectedFile}
-			<p class="mt-2 text-xs text-base-content/45">
+			<p class="mt-2 text-xs text-base-content/65">
 				Attach a photo and AI can fill in the amount, date and category.
 			</p>
 		{/if}
@@ -209,7 +209,7 @@
 	<div class="rounded-box bg-base-200/60 p-3">
 		<label class="flex cursor-pointer items-center justify-between gap-3">
 			<span class="flex items-center gap-2 text-sm font-medium">
-				<Icon name="repeat" class="size-4 text-base-content/50" />
+				<Icon name="repeat" class="size-4 text-base-content/65" />
 				Repeat monthly
 			</span>
 			<input type="checkbox" class="toggle toggle-sm toggle-primary" bind:checked={isRecurring} />
@@ -233,6 +233,14 @@
 			</div>
 		{/if}
 	</div>
+
+	<!-- Next to the button, because the top of the form can be out of view on a phone -->
+	{#if connectionLost}
+		<Alert type="error">
+			{CONNECTION_LOST_MESSAGE}
+			If it repeats monthly, also check the Recurring page for a second schedule.
+		</Alert>
+	{/if}
 
 	<Button type="submit" variant="primary" class="w-full" loading={!!createTransaction.pending}>
 		Add transaction

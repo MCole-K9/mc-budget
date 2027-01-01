@@ -24,12 +24,12 @@
 </script>
 
 <div class={['flex flex-col items-center px-6 py-12 text-center', !plain && 'surface', className]}>
-	<span class="mb-3 grid size-12 place-items-center rounded-2xl bg-base-200 text-base-content/45">
+	<span class="mb-3 grid size-12 place-items-center rounded-2xl bg-base-200 text-base-content/65">
 		<Icon name={icon} class="size-6" />
 	</span>
 	<p class="font-medium">{title}</p>
 	{#if description}
-		<p class="mt-1 max-w-sm text-sm text-base-content/55">{description}</p>
+		<p class="mt-1 max-w-sm text-sm text-base-content/65">{description}</p>
 	{/if}
 	{#if action}
 		<div class="mt-5">{@render action()}</div>

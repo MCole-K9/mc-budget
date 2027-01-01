@@ -12,7 +12,7 @@
 </script>
 
 <div class="flex items-center justify-between gap-3">
-	<span class="text-sm text-base-content/50">
+	<span class="text-sm text-base-content/65">
 		{totalItems} transaction{totalItems !== 1 ? 's' : ''}
 	</span>
 	{#if totalPages > 1}

@@ -21,7 +21,7 @@
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass resolved paths -->
 		<a
 			href={backHref}
-			class="mb-3 inline-flex items-center gap-1 text-sm font-medium text-base-content/55 transition-colors hover:text-base-content"
+			class="mb-3 inline-flex items-center gap-1 text-sm font-medium text-base-content/65 transition-colors hover:text-base-content"
 		>
 			<Icon name="arrow-left" class="size-4" />
 			{backLabel}
@@ -35,7 +35,7 @@
 				{@render badge?.()}
 			</div>
 			{#if subtitle}
-				<p class="mt-1 text-sm text-base-content/55">{subtitle}</p>
+				<p class="mt-1 text-sm text-base-content/65">{subtitle}</p>
 			{/if}
 		</div>
 		{#if actions}

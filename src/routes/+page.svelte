@@ -105,20 +105,20 @@
 {#if user}
 	<header class="mb-8 flex items-end justify-between gap-4">
 		<div class="min-w-0">
-			<p class="text-sm text-base-content/55">{formatToday()}</p>
+			<p class="text-sm text-base-content/65">{formatToday()}</p>
 			<h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
 				{getGreeting()}{firstName ? `, ${firstName}` : ''}
 			</h1>
 		</div>
-		<!-- Icon-only on phones so the button doesn't wrap under the greeting -->
+		<!-- Not on phones, where the plus button adds a transaction and Wallets has this button -->
 		<Button
 			href={resolve('/wallets/new')}
 			icon="plus"
 			size="sm"
-			class="max-sm:btn-square"
-			aria-label="New wallet"
+			variant="soft"
+			class="max-sm:hidden"
 		>
-			<span class="hidden sm:inline">New wallet</span>
+			New wallet
 		</Button>
 	</header>
 
@@ -135,16 +135,8 @@
 	{:else}
 		<!-- Overview -->
 		<section class="mb-10 grid grid-cols-2 gap-3 xl:grid-cols-4">
-			<div
-				class="relative col-span-2 overflow-hidden rounded-box bg-primary p-5 text-primary-content"
-			>
-				<div
-					class="pointer-events-none absolute -top-16 -right-10 size-48 rounded-full bg-white/10"
-				></div>
-				<div
-					class="pointer-events-none absolute -right-20 -bottom-24 size-56 rounded-full bg-white/5"
-				></div>
-				<p class="text-xs font-semibold tracking-wider uppercase opacity-75">Total balance</p>
+			<div class="logo-mark col-span-2 overflow-hidden brand-panel p-5 [--mark-opacity:8%]">
+				<p class="text-xs font-semibold tracking-wider uppercase opacity-85">Total balance</p>
 				<div class="relative mt-2 space-y-1">
 					{#each balances as [currency, total] (currency)}
 						<p
@@ -157,11 +149,11 @@
 						</p>
 					{/each}
 				</div>
-				<p class="relative mt-3 text-sm opacity-75">
+				<p class="relative mt-3 text-sm opacity-85">
 					Across {wallets.length} wallet{wallets.length !== 1 ? 's' : ''}
 				</p>
 				{#if archivedBalances.length > 0}
-					<p class="relative mt-1 text-xs opacity-75">
+					<p class="relative mt-1 text-xs opacity-85">
 						Not included: {archivedBalances
 							.map(([currency, total]) => formatCurrency(total, currency))
 							.join(', ')} in archived wallets
@@ -199,7 +191,7 @@
 					<h2 class="text-lg font-semibold">Wallets</h2>
 					<a
 						href={resolve('/wallets')}
-						class="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+						class="flex items-center gap-1 text-sm font-medium text-brand hover:underline"
 					>
 						View all <Icon name="arrow-right" class="size-3.5" />
 					</a>
@@ -217,7 +209,7 @@
 					<h2 class="text-lg font-semibold">Recent activity</h2>
 					<a
 						href={resolve('/transactions')}
-						class="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+						class="flex items-center gap-1 text-sm font-medium text-brand hover:underline"
 					>
 						View all <Icon name="arrow-right" class="size-3.5" />
 					</a>
@@ -252,11 +244,11 @@
 		<span
 			class="mb-6 inline-flex items-center gap-2 rounded-full border border-base-300 bg-base-100 px-3 py-1 text-xs font-medium text-base-content/70"
 		>
-			<Icon name="sparkles" class="size-3.5 text-primary" />
+			<Icon name="sparkles" class="size-3.5 text-brand" />
 			Budgeting that keeps itself honest
 		</span>
 		<h1 class="text-4xl font-bold tracking-tight text-balance sm:text-6xl">
-			Give every dollar a <span class="text-primary">job</span>.
+			Give every dollar a <span class="text-brand">job</span>.
 		</h1>
 		<p class="mx-auto mt-6 max-w-xl text-lg text-balance text-base-content/65">
 			Create wallets with a fixed budget split, track every transaction, and see exactly where your
@@ -270,15 +262,15 @@
 
 	<!-- Budget preview -->
 	<section class="mx-auto mb-16 max-w-md">
-		<div class="surface p-5 shadow-xl shadow-primary/5">
+		<div class="surface p-5 shadow-xl shadow-base-content/5">
 			<div class="flex items-center justify-between">
 				<div class="flex items-center gap-3">
-					<span class="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+					<span class="grid size-10 place-items-center rounded-xl bg-brand/10 text-brand">
 						<Icon name="wallet" />
 					</span>
 					<div>
 						<p class="font-semibold">Monthly budget</p>
-						<p class="text-xs text-base-content/50">50/30/20 rule</p>
+						<p class="text-xs text-base-content/65">50/30/20 rule</p>
 					</div>
 				</div>
 				<p class="text-xl font-bold tabular-nums">$4,250.00</p>
@@ -290,9 +282,9 @@
 							<span class="flex items-center gap-2 font-medium">
 								<span class="size-2.5 rounded-full" style:background-color={c.color}></span>
 								{c.name}
-								<span class="text-base-content/45">{c.pct}%</span>
+								<span class="text-base-content/65">{c.pct}%</span>
 							</span>
-							<span class="text-base-content/55 tabular-nums">{c.used}% used</span>
+							<span class="text-base-content/65 tabular-nums">{c.used}% used</span>
 						</div>
 						<div class="h-1.5 overflow-hidden rounded-full bg-base-200">
 							<div
@@ -310,11 +302,11 @@
 	<section class="grid grid-cols-1 gap-4 pb-12 sm:grid-cols-2 lg:grid-cols-4">
 		{#each features as feature (feature.title)}
 			<div class="surface p-5">
-				<span class="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+				<span class="grid size-10 place-items-center rounded-xl bg-brand/10 text-brand">
 					<Icon name={feature.icon} />
 				</span>
 				<h3 class="mt-4 font-semibold">{feature.title}</h3>
-				<p class="mt-1 text-sm text-base-content/60">{feature.text}</p>
+				<p class="mt-1 text-sm text-base-content/65">{feature.text}</p>
 			</div>
 		{/each}
 	</section>

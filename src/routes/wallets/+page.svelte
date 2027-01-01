@@ -41,7 +41,7 @@
 			{/each}
 			<a
 				href={resolve('/wallets/new')}
-				class="flex min-h-48 flex-col items-center justify-center gap-2 rounded-box border-2 border-dashed border-base-300 text-sm font-medium text-base-content/50 transition-colors hover:border-primary/40 hover:text-primary"
+				class="flex min-h-48 flex-col items-center justify-center gap-2 rounded-box border-2 border-dashed border-base-300 text-sm font-medium text-base-content/65 transition-colors hover:border-brand/40 hover:text-brand"
 			>
 				<Icon name="plus" class="size-6" />
 				New wallet
@@ -52,7 +52,7 @@
 	<!-- Archived wallets -->
 	<div class="mt-10">
 		<button
-			class="flex items-center gap-2 text-sm font-medium text-base-content/55 transition-colors hover:text-base-content"
+			class="flex items-center gap-2 text-sm font-medium text-base-content/65 transition-colors hover:text-base-content"
 			onclick={() => (showArchived = !showArchived)}
 			aria-expanded={showArchived}
 		>
@@ -68,7 +68,7 @@
 			<svelte:boundary>
 				{const archived = $derived(await getArchivedWallets())}
 				{#if archived.length === 0}
-					<p class="mt-3 pl-6 text-sm text-base-content/45">No archived wallets.</p>
+					<p class="mt-3 pl-6 text-sm text-base-content/65">No archived wallets.</p>
 				{:else}
 					<div class="mt-4 grid grid-cols-1 gap-4 opacity-70 sm:grid-cols-2 lg:grid-cols-3">
 						{#each archived as wallet (wallet.id)}

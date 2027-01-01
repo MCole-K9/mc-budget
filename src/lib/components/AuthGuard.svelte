@@ -22,7 +22,7 @@
 
 {#if auth.isLoading}
 	<div class="grid min-h-[50vh] place-items-center" role="status" aria-label="Loading">
-		<span class="loading loading-lg loading-spinner text-primary"></span>
+		<span class="loading loading-lg loading-spinner text-brand"></span>
 	</div>
 {:else if auth.isAuthenticated}
 	{@render children()}

@@ -37,7 +37,9 @@
 		style:background-color={isIncome
 			? 'color-mix(in oklab, var(--color-success) 14%, transparent)'
 			: `color-mix(in oklab, ${tint} 16%, transparent)`}
-		style:color={isIncome ? 'var(--color-success)' : tint}
+		style:color={isIncome
+			? 'var(--color-success)'
+			: `color-mix(in oklab, ${tint} 60%, var(--color-base-content))`}
 	>
 		{#if transaction.transfer_id}
 			<Icon name="transfer" class="size-4" label="Transfer" />
@@ -54,12 +56,12 @@
 		<p class="flex items-center gap-1.5 text-sm leading-snug font-medium">
 			<span class="truncate">{title}</span>
 			{#if transaction.recurring}
-				<span class="text-base-content/40" title="Recurring monthly">
+				<span class="text-base-content/65" title="Recurring monthly">
 					<Icon name="repeat" class="size-3.5" label="Recurring" />
 				</span>
 			{/if}
 		</p>
-		<p class="truncate text-xs text-base-content/50">
+		<p class="truncate text-xs text-base-content/65">
 			{transaction.category}{#if meta}<span class="mx-1">·</span>{@render meta()}{/if}
 		</p>
 	</div>

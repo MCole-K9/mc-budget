@@ -8,6 +8,7 @@ A personal budget management system built with SvelteKit, PocketBase, TailwindCS
 - **Budget Templates**: Choose from proven budget methods (50/30/20, Zero-Based, Envelope System)
 - **Transaction Tracking**: Log income and expenses by category
 - **Immutable Budgets**: Budget allocations are set at wallet creation and cannot be modified
+- **Installable App**: Add it to a phone or computer and open it like any other app
 - **Dark/Light Mode**: Theme toggle with localStorage persistence
 - **User Authentication**: Secure login/registration via PocketBase
 - **Type-Safe API**: Remote functions with Zod schema validation
@@ -55,6 +56,14 @@ Ready-made images are published with each release, for Intel/AMD and ARM machine
 4. Create the first account at [http://localhost:3000](http://localhost:3000). New accounts need approval, so approve this one yourself: open the database admin at [http://localhost:8090/\_/](http://localhost:8090/_/), sign in with the email and password from `.env`, open your record in `users`, turn on `admin` and `approved`, and save. You can approve everyone else from Settings in the app.
 
 **Using it from other devices:** sign-in works on `localhost` or over HTTPS, so put the app behind an HTTPS reverse proxy and set `ORIGIN` in `.env` to its address, for example `ORIGIN=https://budget.example.com`. Port 8090 is the database admin; don't open it to the internet.
+
+**Installing it as an app:** open the app at its HTTPS address first.
+
+- iPhone or iPad: in Safari, tap Share, then **Add to Home Screen**.
+- Android: in Chrome, open the menu, tap **Add to Home screen**, then **Install**.
+- Computer: in Chrome or Edge, use the install icon in the address bar.
+
+The installed app needs a connection: it keeps no offline copy of your wallets, transactions or receipts. It picks up a new release by itself. To use your own icon, replace the files in `static/icons/` and build from source.
 
 **Receipt pictures:** the app loads them from PocketBase and shows them only to their owner, so your browser doesn't need to reach PocketBase.
 

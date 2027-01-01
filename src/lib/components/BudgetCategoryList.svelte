@@ -79,7 +79,7 @@
 	{#if budgetType !== 'fixed'}
 		<div class="pt-2">
 			<div class="mb-1.5 flex items-center justify-between text-sm">
-				<span class="text-base-content/60">Allocated</span>
+				<span class="text-base-content/65">Allocated</span>
 				<span class={['font-semibold tabular-nums', isValid ? 'text-success' : 'text-error']}>
 					{formatPercent(total)} of 100%
 				</span>

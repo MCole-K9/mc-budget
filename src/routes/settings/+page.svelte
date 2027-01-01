@@ -212,12 +212,12 @@
 
 {#snippet sectionHeading(icon: IconName, title: string, description: string)}
 	<div class="mb-4 flex items-start gap-3">
-		<span class="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+		<span class="grid size-9 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
 			<Icon name={icon} class="size-[18px]" />
 		</span>
 		<div>
 			<h2 class="font-semibold">{title}</h2>
-			<p class="mt-0.5 text-sm text-base-content/55">{description}</p>
+			<p class="mt-0.5 text-sm text-base-content/65">{description}</p>
 		</div>
 	</div>
 {/snippet}
@@ -238,7 +238,7 @@
 		</span>
 		<div class="min-w-0">
 			<div class="truncate font-medium">{account.name || 'Unnamed account'}</div>
-			<div class="truncate text-xs text-base-content/50">{account.email}</div>
+			<div class="truncate text-xs text-base-content/65">{account.email}</div>
 		</div>
 	</div>
 {/snippet}
@@ -284,9 +284,9 @@
 			)}
 
 			<p class="mb-4 flex flex-wrap items-center gap-2 text-sm">
-				<span class="text-base-content/60">Receipt scanning uses</span>
+				<span class="text-base-content/65">Receipt scanning uses</span>
 				<span class="badge badge-soft badge-sm {keyInUse.badge}">{keyInUse.label}</span>
-				<span class="text-base-content/60">({PROVIDER_LABELS[activeProvider]})</span>
+				<span class="text-base-content/65">({PROVIDER_LABELS[activeProvider]})</span>
 			</p>
 
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -400,7 +400,7 @@
 						{/if}
 					</h3>
 					{#if pendingAccounts.length === 0}
-						<p class="mb-6 rounded-field bg-base-200/60 px-4 py-3 text-sm text-base-content/55">
+						<p class="mb-6 rounded-field bg-base-200/60 px-4 py-3 text-sm text-base-content/65">
 							No accounts are awaiting approval.
 						</p>
 					{:else}
@@ -417,7 +417,7 @@
 									{#each pendingAccounts as account (account.id)}
 										<tr>
 											<td>{@render accountCell(account)}</td>
-											<td class="text-sm whitespace-nowrap text-base-content/55">
+											<td class="text-sm whitespace-nowrap text-base-content/65">
 												{new Date(account.created).toLocaleDateString()}
 											</td>
 											<td class="text-right">
@@ -439,7 +439,7 @@
 
 					<h3 class="mb-2 text-sm font-semibold">Authorized</h3>
 					{#if approvedAccounts.length === 0}
-						<p class="rounded-field bg-base-200/60 px-4 py-3 text-sm text-base-content/55">
+						<p class="rounded-field bg-base-200/60 px-4 py-3 text-sm text-base-content/65">
 							No non-admin accounts are currently authorized.
 						</p>
 					{:else}
@@ -456,7 +456,7 @@
 									{#each approvedAccounts as account (account.id)}
 										<tr>
 											<td>{@render accountCell(account)}</td>
-											<td class="text-sm whitespace-nowrap text-base-content/55">
+											<td class="text-sm whitespace-nowrap text-base-content/65">
 												{new Date(account.created).toLocaleDateString()}
 											</td>
 											<td class="text-right">
@@ -497,13 +497,13 @@
 						<div
 							class={[
 								'flex flex-col gap-3 rounded-box border p-4',
-								isActive ? 'border-primary ring-2 ring-primary/15' : 'border-base-300/70'
+								isActive ? 'border-brand ring-2 ring-brand/15' : 'border-base-300/70'
 							]}
 						>
 							<div class="flex items-start justify-between gap-2">
 								<div class="min-w-0">
 									<p class="font-semibold">{PROVIDER_LABELS[provider]}</p>
-									<p class="mt-0.5 truncate text-xs text-base-content/50">
+									<p class="mt-0.5 truncate text-xs text-base-content/65">
 										{PROVIDER_MODELS[provider]}
 									</p>
 								</div>

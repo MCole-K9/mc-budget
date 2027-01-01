@@ -4,7 +4,8 @@
 	import { page } from '$app/state';
 	import Button from '#lib/components/Button.svelte';
 	import Alert from '#lib/components/Alert.svelte';
-	import Icon from '#lib/components/Icon.svelte';
+	import Logo from '#lib/components/Logo.svelte';
+	import PasswordField from '#lib/components/PasswordField.svelte';
 
 	const loginForm = login;
 	const approvalPending = $derived(page.url.searchParams.get('approval') === 'pending');
@@ -17,13 +18,9 @@
 
 <div class="mx-auto max-w-sm pt-4 sm:pt-12">
 	<div class="mb-8 text-center">
-		<span
-			class="mx-auto mb-4 grid size-12 place-items-center rounded-2xl bg-primary text-primary-content shadow-lg shadow-primary/25"
-		>
-			<Icon name="wallet" class="size-6" />
-		</span>
+		<Logo class="mx-auto mb-4 size-14" />
 		<h1 class="text-2xl font-bold tracking-tight">Welcome back</h1>
-		<p class="mt-1 text-sm text-base-content/55">Sign in to keep your budget on track</p>
+		<p class="mt-1 text-sm text-base-content/65">Sign in to keep your budget on track</p>
 	</div>
 
 	<div class="space-y-4 surface p-6 shadow-xl shadow-base-content/5">
@@ -56,19 +53,14 @@
 				{/each}
 			</div>
 
-			<div class="space-y-1.5">
-				<label class="text-sm font-medium text-base-content/80" for="password">Password</label>
-				<input
-					{...loginForm.fields._password.as('password')}
-					id="password"
-					autocomplete="current-password"
-					class="input w-full"
-					placeholder="Enter your password"
-				/>
-				{#each loginForm.fields._password.issues() as issue (issue.message)}
-					<p class="text-xs text-error">{issue.message}</p>
-				{/each}
-			</div>
+			<PasswordField
+				id="password"
+				label="Password"
+				name={loginForm.fields._password.as('password').name}
+				autocomplete="current-password"
+				placeholder="Enter your password"
+				issues={loginForm.fields._password.issues()}
+			/>
 
 			<Button type="submit" variant="primary" class="mt-2 w-full" loading={!!loginForm.pending}>
 				Sign in
@@ -76,8 +68,8 @@
 		</form>
 	</div>
 
-	<p class="mt-6 text-center text-sm text-base-content/55">
+	<p class="mt-6 text-center text-sm text-base-content/65">
 		Don't have an account?
-		<a href={resolve('/auth/register')} class="font-medium text-primary hover:underline">Sign up</a>
+		<a href={resolve('/auth/register')} class="font-medium text-brand hover:underline">Sign up</a>
 	</p>
 </div>

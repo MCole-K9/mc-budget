@@ -58,7 +58,9 @@
 	const categoriesValid = $derived(validateCategories(categories, budgetType).valid);
 
 	// Preselected from the Presets page ("Use preset")
-	const requestedPreset = untrack(() => presets.find((p) => p.id === page.state.presetId));
+	const requestedPreset = untrack(() =>
+		presets.find((p) => p.id === page.url.searchParams.get('preset'))
+	);
 	if (requestedPreset) handlePresetSelect(requestedPreset);
 
 	function handlePresetSelect(preset: BudgetPreset) {
@@ -156,13 +158,13 @@
 					<p
 						class={[
 							'mt-2 flex items-center gap-1.5 truncate text-xs font-medium sm:text-sm',
-							current ? 'text-base-content' : 'text-base-content/45'
+							current ? 'text-base-content' : 'text-base-content/65'
 						]}
 					>
 						{#if done}
-							<Icon name="circle-check" class="size-4 text-primary" />
+							<Icon name="circle-check" class="size-4 text-brand" />
 						{:else}
-							<span class="text-base-content/40 tabular-nums">{i + 1}.</span>
+							<span class="text-base-content/65 tabular-nums">{i + 1}.</span>
 						{/if}
 						{s.label}
 					</p>
@@ -180,7 +182,7 @@
 							class={[
 								'surface flex items-start gap-3 p-4 text-left transition-all',
 								budgetType === t.value
-									? 'border-primary ring-2 ring-primary/20'
+									? 'border-brand ring-2 ring-brand/20'
 									: 'hover:border-base-content/20'
 							]}
 							onclick={() => (budgetType = t.value)}
@@ -191,14 +193,14 @@
 									'grid size-9 shrink-0 place-items-center rounded-lg text-sm font-bold',
 									budgetType === t.value
 										? 'bg-primary text-primary-content'
-										: 'bg-base-200 text-base-content/60'
+										: 'bg-base-200 text-base-content/65'
 								]}
 							>
 								{t.symbol}
 							</span>
 							<span>
 								<span class="block font-semibold">{t.label}</span>
-								<span class="mt-0.5 block text-sm text-base-content/55">{t.description}</span>
+								<span class="mt-0.5 block text-sm text-base-content/65">{t.description}</span>
 							</span>
 						</button>
 					{/each}
@@ -216,7 +218,7 @@
 					/>
 				</div>
 
-				<div class="divider text-xs text-base-content/45">OR</div>
+				<div class="divider text-xs text-base-content/65">OR</div>
 
 				<button
 					type="button"

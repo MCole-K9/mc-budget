@@ -1,5 +1,10 @@
 <script lang="ts">
 	import type { ClassValue } from 'svelte/elements';
+	import {
+		SegmentedControl,
+		SegmentedControlIndicator,
+		SegmentedControlItem
+	} from '@ui-sdk/svelte/segmented-control';
 
 	interface Option {
 		value: string;
@@ -10,6 +15,7 @@
 
 	interface Props {
 		options: Option[];
+		/** A value that isn't in `options` leaves every option unselected */
 		value: string;
 		onchange: (value: string) => void;
 		/** Stretch options to equal widths across the full width */
@@ -20,32 +26,47 @@
 	}
 
 	let { options, value, onchange, fill = false, label, class: className }: Props = $props();
+
+	const checked = $derived(options.some((o) => o.value === value) ? value : null);
+
+	/** Scrolls the row sideways, when it is wider than the screen, so the selected option is in view */
+	function keepInView(selected: boolean) {
+		return (node: HTMLElement) => {
+			const scroller = node.closest<HTMLElement>('[data-scroll-x]');
+			if (!selected || !scroller) return;
+			const item = node.getBoundingClientRect();
+			const view = scroller.getBoundingClientRect();
+			scroller.scrollLeft += item.left + item.width / 2 - (view.left + view.width / 2);
+		};
+	}
 </script>
 
-<div
+<SegmentedControl
+	value={checked}
+	onValueChange={(next) => next && onchange(next)}
+	aria-label={label}
 	class={[
-		'gap-1 rounded-field bg-base-200 p-1',
+		'relative isolate gap-1 rounded-field bg-base-300/60 p-1',
 		fill ? 'grid auto-cols-fr grid-flow-col' : 'inline-flex',
 		className
 	]}
-	role="radiogroup"
-	aria-label={label}
 >
+	<SegmentedControlIndicator
+		class="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-[calc(var(--radius-field)-2px)] bg-base-100 shadow-sm transition-[left,width] duration-200 ease-out not-data-visible:hidden data-[activation-direction=none]:transition-none motion-reduce:transition-none"
+	/>
 	{#each options as option (option.value)}
-		{const selected = $derived(value === option.value)}
-		<button
-			type="button"
-			role="radio"
-			aria-checked={selected}
+		{const selected = $derived(checked === option.value)}
+		<SegmentedControlItem
+			value={option.value}
 			class={[
-				'rounded-[calc(var(--radius-field)-2px)] px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
+				'cursor-pointer rounded-[calc(var(--radius-field)-2px)] px-3 py-1.5 text-center text-sm font-medium whitespace-nowrap transition-colors outline-none has-focus-visible:ring-2 has-focus-visible:ring-brand focus-visible:ring-2 focus-visible:ring-brand',
 				selected
-					? ['bg-base-100 shadow-sm', option.activeClass ?? 'text-base-content']
-					: 'text-base-content/55 hover:text-base-content'
+					? (option.activeClass ?? 'text-base-content')
+					: 'text-base-content/70 hover:text-base-content'
 			]}
-			onclick={() => onchange(option.value)}
+			{@attach keepInView(selected)}
 		>
 			{option.label}
-		</button>
+		</SegmentedControlItem>
 	{/each}
-</div>
+</SegmentedControl>

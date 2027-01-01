@@ -3,11 +3,25 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
+	import JumpTo from '#lib/components/JumpTo.svelte';
+	import Logo from '#lib/components/Logo.svelte';
+	import QuickAdd from '#lib/components/QuickAdd.svelte';
+	import Toaster from '#lib/components/Toaster.svelte';
 	import { auth } from '#lib/stores/auth.svelte.ts';
 	import { logout } from '#lib/auth.remote.ts';
-	import { afterNavigate, goto, refreshAll } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto, refreshAll, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
+	import { navigating, page, updated } from '$app/state';
+	import {
+		Menu,
+		MenuContent,
+		MenuGroup,
+		MenuGroupLabel,
+		MenuItem,
+		MenuSeparator,
+		MenuTrigger
+	} from '@ui-sdk/svelte/menu';
+	import { toast } from '@ui-sdk/svelte/toast';
 
 	let { data, children } = $props();
 
@@ -16,13 +30,26 @@
 	});
 
 	// SvelteKit can reuse query results from an earlier visit, so load new data at each page change
-	afterNavigate(({ type }) => {
+	afterNavigate(({ type, to }) => {
 		if (type !== 'enter' && auth.user) refreshAll();
+		// After a redirect from Back or Forward, such as to sign in, SvelteKit keeps the old address
+		if (type === 'popstate' && to && to.url.pathname !== location.pathname) {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- already a full address
+			replaceState(to.url, {});
+		}
+	});
+
+	// An installed app can stay open for weeks. Once a new release is detected, make the next page
+	// change a full load, so the app doesn't keep running old code.
+	beforeNavigate(({ willUnload, to }) => {
+		if (updated.current && !willUnload && to?.url) location.href = to.url.href;
 	});
 
 	async function handleLogout() {
 		await logout();
 		auth.clear();
+		// They can name a transaction and its amount
+		toast.dismiss();
 		await goto(resolve('/auth/login'));
 	}
 
@@ -40,6 +67,12 @@
 		{ href: resolve('/presets'), label: 'Budget presets', short: 'Presets', icon: 'layers' },
 		{ href: resolve('/settings'), label: 'Settings', short: 'Settings', icon: 'settings' }
 	];
+
+	let jumpOpen = $state(false);
+	let jumpKeys = $state('Ctrl K');
+	$effect(() => {
+		if (/mac|iphone|ipad/i.test(navigator.userAgent)) jumpKeys = '⌘ K';
+	});
 
 	function isActive(href: string): boolean {
 		const path = page.url.pathname;
@@ -69,11 +102,7 @@
 <!-- eslint-disable svelte/no-navigation-without-resolve -- nav hrefs are built with resolve() above -->
 {#snippet logo()}
 	<a href={resolve('/')} class="flex items-center gap-2.5 font-semibold tracking-tight">
-		<span
-			class="grid size-8 place-items-center rounded-lg bg-primary text-primary-content shadow-sm shadow-primary/30"
-		>
-			<Icon name="wallet" class="size-[18px]" />
-		</span>
+		<Logo class="size-8" />
 		<span class="text-[1.05rem]">MC Budget</span>
 	</a>
 {/snippet}
@@ -86,7 +115,7 @@
 		class={[
 			'flex items-center gap-3 rounded-field px-3 py-2 text-sm font-medium transition-colors',
 			active
-				? 'bg-primary/10 text-primary'
+				? 'bg-brand/10 text-brand'
 				: 'text-base-content/65 hover:bg-base-200 hover:text-base-content'
 		]}
 	>
@@ -95,30 +124,60 @@
 	</a>
 {/snippet}
 
-{#snippet userMenuItems()}
-	<li class="menu-title px-2 py-1.5">
-		<span class="block truncate text-sm font-semibold text-base-content">{user?.name}</span>
-		<span class="block truncate text-xs font-normal text-base-content/50">{user?.email}</span>
-	</li>
-	{#each secondaryNav as item (item.href)}
-		<li>
-			<a href={item.href}><Icon name={item.icon} class="size-4" />{item.label}</a>
-		</li>
-	{/each}
-	<li class="mt-1 border-t border-base-300/70 pt-1">
-		<button class="text-error" onclick={handleLogout}>
+{#snippet userMenu(side: 'top' | 'bottom', align: 'start' | 'end')}
+	<MenuContent {side} {align} sideOffset={8} class="w-60 popup p-1.5">
+		<MenuGroup>
+			<MenuGroupLabel class="block px-3 py-2">
+				<span class="block truncate text-sm font-semibold">{user?.name}</span>
+				<span class="block truncate text-xs text-base-content/65">{user?.email}</span>
+			</MenuGroupLabel>
+			{#each secondaryNav as item (item.href)}
+				<MenuItem value={item.href} class="popup-item">
+					{#snippet render({ props })}
+						<a {...props} href={item.href}><Icon name={item.icon} class="size-4" />{item.label}</a>
+					{/snippet}
+				</MenuItem>
+			{/each}
+		</MenuGroup>
+		<MenuSeparator class="my-1 h-px bg-base-300" />
+		<MenuItem value="sign-out" class="popup-item text-error" onSelect={handleLogout}>
 			<Icon name="logout" class="size-4" />Sign out
-		</button>
-	</li>
+		</MenuItem>
+	</MenuContent>
 {/snippet}
 
+{#if navigating.to || $effect.pending() > 0}
+	<div class="load-bar" aria-hidden="true"></div>
+{/if}
+
+<Toaster />
+
 {#if user}
+	<JumpTo bind:open={jumpOpen} pages={[...mainNav, ...secondaryNav]} />
+
 	<div class="min-h-dvh lg:pl-64">
 		<!-- Desktop sidebar -->
 		<aside
 			class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-base-300/70 bg-base-100 lg:flex"
 		>
 			<div class="flex h-16 items-center px-5">{@render logo()}</div>
+
+			<div class="space-y-2 px-3 pt-1 pb-2">
+				<svelte:boundary>
+					<QuickAdd class="btn w-full btn-sm btn-primary" />
+					{#snippet pending()}
+						<div class="h-8"></div>
+					{/snippet}
+				</svelte:boundary>
+				<button
+					class="flex h-8 w-full items-center gap-2 rounded-field border border-base-300 px-3 text-sm text-base-content/65 transition-colors hover:border-brand/40 hover:text-base-content"
+					onclick={() => (jumpOpen = true)}
+				>
+					<Icon name="search" class="size-4" />
+					<span class="flex-1 text-left">Find</span>
+					<kbd class="kbd kbd-xs">{jumpKeys}</kbd>
+				</button>
+			</div>
 
 			<nav class="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-2" aria-label="Main">
 				{#each mainNav as item (item.href)}
@@ -130,21 +189,16 @@
 					{@render navLink(item)}
 				{/each}
 
-				<a
-					href={resolve('/wallets/new')}
-					class="btn mt-6 justify-start gap-3 btn-soft btn-sm btn-primary"
-				>
+				<a href={resolve('/wallets/new')} class="btn mt-6 justify-start gap-3 btn-ghost btn-sm">
 					<Icon name="plus" class="size-4" />
 					New wallet
 				</a>
 			</nav>
 
 			<div class="flex items-center gap-2 border-t border-base-300/70 p-3">
-				<div class="dropdown dropdown-top min-w-0 flex-1">
-					<div
-						tabindex="0"
-						role="button"
-						class="flex w-full items-center gap-3 rounded-field p-2 text-left transition-colors hover:bg-base-200"
+				<Menu>
+					<MenuTrigger
+						class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-field p-2 text-left transition-colors hover:bg-base-200"
 					>
 						<span
 							class="grid size-9 shrink-0 place-items-center rounded-full bg-base-300 text-xs font-semibold"
@@ -153,17 +207,11 @@
 						</span>
 						<span class="min-w-0">
 							<span class="block truncate text-sm font-medium">{user?.name}</span>
-							<span class="block truncate text-xs text-base-content/50">{user?.email}</span>
+							<span class="block truncate text-xs text-base-content/65">{user?.email}</span>
 						</span>
-					</div>
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<ul
-						tabindex="0"
-						class="dropdown-content menu z-40 mb-2 w-60 rounded-box border border-base-300/70 bg-base-100 p-1.5 shadow-xl"
-					>
-						{@render userMenuItems()}
-					</ul>
-				</div>
+					</MenuTrigger>
+					{@render userMenu('top', 'start')}
+				</Menu>
 				<ThemeToggle />
 			</div>
 		</aside>
@@ -174,32 +222,28 @@
 		>
 			{@render logo()}
 			<div class="flex items-center gap-1">
+				<button
+					class="btn btn-circle btn-ghost btn-sm"
+					aria-label="Find a page or wallet"
+					onclick={() => (jumpOpen = true)}
+				>
+					<Icon name="search" class="size-[18px]" />
+				</button>
 				<ThemeToggle />
-				<div class="dropdown dropdown-end">
-					<div
-						tabindex="0"
-						role="button"
-						class="btn btn-circle btn-ghost btn-sm"
-						aria-label="Account menu"
-					>
+				<Menu>
+					<MenuTrigger class="btn btn-circle btn-ghost btn-sm" aria-label="Account menu">
 						<span
 							class="grid size-8 place-items-center rounded-full bg-base-300 text-xs font-semibold"
 						>
 							{initials}
 						</span>
-					</div>
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<ul
-						tabindex="0"
-						class="dropdown-content menu z-40 mt-2 w-60 rounded-box border border-base-300/70 bg-base-100 p-1.5 shadow-xl"
-					>
-						{@render userMenuItems()}
-					</ul>
-				</div>
+					</MenuTrigger>
+					{@render userMenu('bottom', 'end')}
+				</Menu>
 			</div>
 		</header>
 
-		<main class="mx-auto w-full max-w-5xl px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-12">
+		<main class="mx-auto w-full max-w-5xl px-4 pt-6 pb-24 sm:px-6 lg:px-10 lg:pt-10 lg:pb-12">
 			{@render children()}
 		</main>
 
@@ -213,16 +257,23 @@
 				<a
 					href={item.href}
 					aria-current={active ? 'page' : undefined}
-					class={[active ? 'dock-active text-primary' : 'text-base-content/55']}
+					class={[active ? 'dock-active text-brand' : 'text-base-content/65']}
 				>
 					<Icon name={item.icon} class="size-5" />
 					<span class="dock-label">{item.short}</span>
 				</a>
 			{/each}
+			<!-- In the bar rather than floating above it, so it never covers the page -->
+			<svelte:boundary>
+				<QuickAdd dock side="top" class="text-base-content/65" />
+				{#snippet pending()}<span></span>{/snippet}
+			</svelte:boundary>
 		</nav>
 	</div>
 {:else}
-	<div class="flex min-h-dvh flex-col">
+	<div
+		class="logo-mark flex min-h-dvh flex-col [--mark-size:clamp(30.5rem,64.5vw,61rem)] [--mark-x:calc(var(--mark-size)*-0.25)] [--mark-y:calc(100svh-var(--mark-size)*0.8)]"
+	>
 		<header class="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
 			{@render logo()}
 			<div class="flex items-center gap-1 sm:gap-2">

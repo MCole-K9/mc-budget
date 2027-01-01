@@ -9,6 +9,7 @@
 	import Alert from '#lib/components/Alert.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { formatSignedCurrency } from '#lib/utils/format.ts';
+	import { toast } from '@ui-sdk/svelte/toast';
 
 	const scheduleList = $derived(await getRecurringSchedules());
 
@@ -45,7 +46,9 @@
 		savingId = schedule.id;
 		error = '';
 		try {
-			await updateRecurringSchedule({ id: schedule.id, active: !schedule.active });
+			const active = !schedule.active;
+			await updateRecurringSchedule({ id: schedule.id, active });
+			toast.success(active ? 'Schedule resumed' : 'Schedule paused');
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to update';
 		} finally {
@@ -58,6 +61,7 @@
 		error = '';
 		try {
 			await updateRecurringSchedule({ id: schedule.id, recur_day: day });
+			toast.success(`Repeats on day ${day} of each month`);
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to update';
 		} finally {
@@ -73,6 +77,7 @@
 		error = '';
 		try {
 			await updateRecurringSchedule({ id: schedule.id, amount: value });
+			toast.success('Future amount changed');
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to update';
 		} finally {
@@ -88,6 +93,7 @@
 		error = '';
 		try {
 			await removeRecurringSchedule({ id: s.id });
+			toast.success('Schedule removed');
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to remove';
 		} finally {
@@ -123,12 +129,12 @@
 					<div class="mb-2 flex items-center justify-between px-1">
 						<a
 							href={resolve('/wallets/[id]', { id: group.walletId })}
-							class="flex items-center gap-1.5 text-sm font-semibold transition-colors hover:text-primary"
+							class="flex items-center gap-1.5 text-sm font-semibold transition-colors hover:text-brand"
 						>
-							<Icon name="wallet" class="size-4 text-base-content/45" />
+							<Icon name="wallet" class="size-4 text-base-content/65" />
 							{group.walletName}
 						</a>
-						<span class="text-xs text-base-content/50">
+						<span class="text-xs text-base-content/65">
 							{group.items.length} schedule{group.items.length !== 1 ? 's' : ''}
 						</span>
 					</div>
@@ -147,7 +153,7 @@
 								<span
 									class="grid size-9 shrink-0 place-items-center rounded-xl"
 									style:background-color="color-mix(in oklab, {color} 16%, transparent)"
-									style:color
+									style:color="color-mix(in oklab, {color} 60%, var(--color-base-content))"
 								>
 									<Icon name={schedule.active ? 'repeat' : 'pause'} class="size-4" />
 								</span>
@@ -156,7 +162,7 @@
 									<p class="truncate text-sm leading-snug font-medium">
 										{schedule.description || schedule.category}
 									</p>
-									<p class="truncate text-xs text-base-content/50">
+									<p class="truncate text-xs text-base-content/65">
 										{schedule.category} · day {schedule.recur_day || 1} of each month{schedule.active
 											? ''
 											: ' · paused'}
@@ -196,7 +202,7 @@
 										{formatSignedCurrency(schedule.amount, group.currency)}
 										<Icon
 											name="pencil"
-											class="size-3 text-base-content/30 group-hover:text-base-content/60"
+											class="size-3 text-base-content/45 group-hover:text-base-content/65"
 										/>
 									</button>
 								{/if}
@@ -228,7 +234,7 @@
 
 									<!-- Remove schedule button -->
 									<button
-										class="btn btn-square text-base-content/45 btn-ghost btn-sm hover:text-error"
+										class="btn btn-square text-base-content/65 btn-ghost btn-sm hover:text-error"
 										title="Remove recurring schedule"
 										aria-label="Remove recurring schedule"
 										disabled={saving}

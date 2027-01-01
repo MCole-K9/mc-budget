@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { goto, refreshAll } from '$app/navigation';
+	import { goto, refreshAll, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@ui-sdk/svelte/menu';
+	import { toast } from '@ui-sdk/svelte/toast';
 	import { getWallet, getWallets, getUpcomingTotals, deleteWallet, archiveWallet, unarchiveWallet, recalculateBalance, updateWalletPrefs, updateCategoryColor } from '#lib/wallets.remote.ts';
 	import {
 		getTransactions,
@@ -54,6 +56,12 @@
 	let resettingBalance = $state(false);
 	let archiving = $state(false);
 	let error = $state('');
+
+	/** Also as a toast, because the alert at the top is out of view when the page is scrolled down */
+	function showError(message: string) {
+		error = message;
+		toast.error(message);
+	}
 
 	const walletId = page.params.id!;
 
@@ -130,6 +138,14 @@
 		cycleStartDayInput = day;
 	});
 
+	// The add button in the navigation opens this page with its form showing. The state is cleared, so
+	// going back or reloading doesn't open the form again.
+	$effect(() => {
+		if (!page.state.addTransaction) return;
+		showAddTransaction = true;
+		replaceState('', {});
+	});
+
 	function setPeriod(p: string) {
 		prefsTouched = true;
 		selectedPeriod = p;
@@ -182,7 +198,7 @@
 		try {
 			await updateWalletPrefs({ id: walletId, ...patch });
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to save period preference';
+			showError(err instanceof Error ? err.message : 'Failed to save period preference');
 		} finally {
 			savingPrefs = false;
 		}
@@ -193,7 +209,7 @@
 			await updateWalletPrefs({ id: walletId, ...patch });
 			refreshAll();
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to save wallet preference';
+			showError(err instanceof Error ? err.message : 'Failed to save wallet preference');
 		}
 	}
 
@@ -201,7 +217,7 @@
 		const name = saveRangeName.trim();
 		if (!name || !customStartDate || !customEndDate) return;
 		if (RESERVED_PERIOD_VALUES.has(name)) {
-			error = `"${name}" is reserved. Choose a different name.`;
+			showError(`"${name}" is reserved. Choose a different name.`);
 			return;
 		}
 		const existing = wallet.saved_periods.filter((s) => s.name !== name);
@@ -246,20 +262,28 @@
 		try {
 			await removeTransaction({ id: transactionToDelete.id, walletId: transactionToDelete.wallet });
 			transactionToDelete = null;
+			toast.success('Transaction deleted');
 			refreshAll();
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to delete transaction';
+			showError(err instanceof Error ? err.message : 'Failed to delete transaction');
 			transactionToDelete = null;
 		}
+	}
+
+	function toastSaved(title: string, tx: Transaction) {
+		toast.success(title, {
+			description: `${tx.description || tx.category} · ${formatSignedCurrency(tx.amount, wallet.currency)}`
+		});
 	}
 
 	async function handleArchiveWallet() {
 		archiving = true;
 		try {
 			await archiveWallet(wallet.id);
+			toast.success('Wallet archived', { description: 'Find it under Archived wallets.' });
 			await goto(resolve('/wallets'), { refreshAll: true });
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to archive wallet';
+			showError(err instanceof Error ? err.message : 'Failed to archive wallet');
 		} finally {
 			archiving = false;
 		}
@@ -269,9 +293,10 @@
 		archiving = true;
 		try {
 			await unarchiveWallet(wallet.id);
+			toast.success('Wallet is active again');
 			refreshAll();
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to unarchive wallet';
+			showError(err instanceof Error ? err.message : 'Failed to unarchive wallet');
 		} finally {
 			archiving = false;
 		}
@@ -280,9 +305,10 @@
 	async function handleDeleteWallet() {
 		try {
 			await deleteWallet(wallet.id);
+			toast.success('Wallet deleted');
 			await goto(resolve('/wallets'), { refreshAll: true });
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to delete wallet';
+			showError(err instanceof Error ? err.message : 'Failed to delete wallet');
 		}
 	}
 
@@ -290,9 +316,10 @@
 		reconciling = true;
 		try {
 			await recalculateBalance(walletId);
+			toast.success('Balance recalculated');
 			refreshAll();
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to recalculate balance';
+			showError(err instanceof Error ? err.message : 'Failed to recalculate balance');
 		} finally {
 			reconciling = false;
 		}
@@ -304,8 +331,9 @@
 			await resetWalletBalance({ walletId, date: todayYmd() });
 			refreshAll();
 			showResetBalanceConfirm = false;
+			toast.success('Balance reset');
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to reset wallet balance';
+			showError(err instanceof Error ? err.message : 'Failed to reset wallet balance');
 			showResetBalanceConfirm = false;
 		} finally {
 			resettingBalance = false;
@@ -411,9 +439,10 @@
 	async function handleRemoveCover(id: string) {
 		try {
 			await removeBudgetCover({ id });
+			toast.success('Cover removed');
 			refreshAll();
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to remove cover';
+			showError(err instanceof Error ? err.message : 'Failed to remove cover');
 		}
 	}
 </script>
@@ -445,68 +474,61 @@
 					<Button size="sm" variant="soft" icon="transfer" onclick={() => (showTransfer = true)}>
 						Transfer
 					</Button>
-					<div class="dropdown dropdown-end">
-						<button
-							tabindex="0"
+					<Menu>
+						<MenuTrigger
 							class="btn btn-square btn-ghost btn-sm"
 							title="Wallet options"
 							aria-label="Wallet options"
 						>
 							<Icon name="more" class="size-5" />
-						</button>
-						<ul
-							class="dropdown-content menu z-20 mt-1 w-56 rounded-box border border-base-300/70 bg-base-100 p-1.5 shadow-xl"
-						>
-							<li>
-								<button
-									onclick={() => (showResetBalanceConfirm = true)}
-									disabled={balanceToday === 0}
-								>
-									<Icon name="scale" class="size-4" />
-									Reset balance to {formatCurrency(0, wallet.currency)}
-								</button>
-							</li>
+						</MenuTrigger>
+						<MenuContent align="end" sideOffset={6} class="popup w-60 p-1.5">
+							<MenuItem
+								class="popup-item"
+								disabled={balanceToday === 0}
+								onSelect={() => (showResetBalanceConfirm = true)}
+							>
+								<Icon name="scale" class="size-4" />
+								Reset balance to {formatCurrency(0, wallet.currency)}
+							</MenuItem>
 							{#if pagedResult.totalItems > 0}
-								<li>
-									<button onclick={exportCsv}>
-										<Icon name="download" class="size-4" />
-										Export period as CSV
-									</button>
-								</li>
+								<MenuItem class="popup-item" onSelect={exportCsv}>
+									<Icon name="download" class="size-4" />
+									Export period as CSV
+								</MenuItem>
 							{/if}
 							{#if wallet.archived}
-								<li>
-									<button onclick={handleUnarchiveWallet} disabled={archiving}>
-										<Icon name="archive" class="size-4" />
-										{archiving ? 'Unarchiving…' : 'Unarchive wallet'}
-									</button>
-								</li>
+								<MenuItem
+									class="popup-item"
+									disabled={archiving}
+									onSelect={handleUnarchiveWallet}
+								>
+									<Icon name="archive" class="size-4" />
+									Unarchive wallet
+								</MenuItem>
 							{:else}
-								<li>
-									<button onclick={handleArchiveWallet} disabled={archiving}>
-										<Icon name="archive" class="size-4" />
-										{archiving ? 'Archiving…' : 'Archive wallet'}
-									</button>
-								</li>
+								<MenuItem class="popup-item" disabled={archiving} onSelect={handleArchiveWallet}>
+									<Icon name="archive" class="size-4" />
+									Archive wallet
+								</MenuItem>
 							{/if}
-							<li class="mt-1 border-t border-base-300/70 pt-1">
-								<button class="text-error" onclick={() => (showDeleteConfirm = true)}>
-									<Icon name="trash" class="size-4" />
-									Delete wallet
-								</button>
-							</li>
-						</ul>
-					</div>
+							<MenuSeparator class="my-1 h-px bg-base-300" />
+							<MenuItem class="popup-item text-error" onSelect={() => (showDeleteConfirm = true)}>
+								<Icon name="trash" class="size-4" />
+								Delete wallet
+							</MenuItem>
+						</MenuContent>
+					</Menu>
 				{/snippet}
 			</PageHeader>
 
 			<!-- Balance and period totals -->
 			<div class="-mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
-				<div class="surface col-span-2 p-5 sm:col-span-1">
+				<div class="logo-mark surface col-span-2 p-5 sm:col-span-1">
 					<div class="flex items-center justify-between">
 						<p class="eyebrow">Balance</p>
 						<button
-							class="btn btn-square text-base-content/45 btn-ghost btn-xs hover:text-base-content"
+							class="btn btn-square text-base-content/65 btn-ghost btn-xs hover:text-base-content"
 							onclick={handleRecalculate}
 							disabled={reconciling}
 							title="Recalculate balance from transaction history"
@@ -519,11 +541,11 @@
 						{formatCurrency(balanceToday, wallet.currency)}
 					</p>
 					{#if upcoming[walletId]}
-						<p class="mt-1 text-xs text-base-content/50">
+						<p class="mt-1 text-xs text-base-content/65">
 							{formatCurrency(wallet.balance, wallet.currency)} after upcoming transactions
 						</p>
 					{/if}
-					<p class="mt-1 text-xs text-base-content/50">
+					<p class="mt-1 text-xs text-base-content/65">
 						{wallet.currency} · {wallet.budget_type === 'fixed' ? 'Fixed limits' : '% of income'}
 					</p>
 				</div>
@@ -538,7 +560,7 @@
 						>
 							{formatCurrency(effectivePeriodIncome, wallet.currency)}
 						</p>
-						<p class="mt-1 text-xs text-base-content/50">
+						<p class="mt-1 text-xs text-base-content/65">
 							{availableParts
 								.map((p) => `${p.label} ${formatSignedCurrency(p.amount, wallet.currency)}`)
 								.join(' · ') || 'No money came in'}
@@ -555,7 +577,7 @@
 					>
 						{formatCurrency(totalSpent, wallet.currency)}
 					</p>
-					<p class="mt-1 text-xs text-base-content/50">
+					<p class="mt-1 text-xs text-base-content/65">
 						of {formatCurrency(totalAllocated, wallet.currency)} budgeted
 					</p>
 				</div>
@@ -581,13 +603,17 @@
 				<button
 					class={[
 						'btn gap-1.5 btn-ghost btn-sm',
-						isDefaultPeriod ? 'text-warning' : 'text-base-content/50'
+						'text-base-content/65'
 					]}
 					onclick={() => persistWalletPrefs({ default_period: selectedPeriod })}
 					disabled={savingPrefs || isDefaultPeriod}
 					title={isDefaultPeriod ? 'This is the default period' : 'Open this wallet on this period'}
 				>
-					<Icon name="star" filled={isDefaultPeriod} class="size-4" />
+					<Icon
+						name="star"
+						filled={isDefaultPeriod}
+						class={['size-4', isDefaultPeriod && 'text-warning']}
+					/>
 					<span class="text-xs">{isDefaultPeriod ? 'Default' : 'Make default'}</span>
 				</button>
 			{/snippet}
@@ -595,7 +621,7 @@
 			<!-- Saved periods -->
 			{#if wallet.saved_periods.length > 0}
 				<div class="flex flex-wrap items-center gap-1.5">
-					<span class="mr-1 text-xs text-base-content/50">Saved:</span>
+					<span class="mr-1 text-xs text-base-content/65">Saved:</span>
 					{#each wallet.saved_periods as sp (sp.name)}
 						{const active = $derived(selectedPeriod === sp.name)}
 						{const isDefault = $derived(effectiveDefaultPeriod === sp.name)}
@@ -603,14 +629,14 @@
 							class={[
 								'flex items-center rounded-full border text-sm transition-colors',
 								active
-									? 'border-primary/40 bg-primary/10 text-primary'
+									? 'border-brand/40 bg-brand/10 text-brand'
 									: 'border-base-300 bg-base-100 hover:border-base-content/20'
 							]}
 						>
 							<button
 								class={[
 									'grid size-7 place-items-center rounded-full',
-									isDefault ? 'text-warning' : 'text-base-content/35 hover:text-warning'
+									isDefault ? 'text-warning' : 'text-base-content/65 hover:text-warning'
 								]}
 								onclick={() => persistWalletPrefs({ default_period: sp.name })}
 								disabled={savingPrefs || isDefault}
@@ -623,12 +649,12 @@
 							</button>
 							<button class="py-1 pr-1 font-medium" onclick={() => setPeriod(sp.name)}>
 								{sp.name}
-								<span class="ml-1 text-xs font-normal text-base-content/50">
+								<span class="ml-1 text-xs font-normal text-base-content/65">
 									{formatShortDate(sp.startDate)} – {formatShortDate(sp.endDate)}
 								</span>
 							</button>
 							<button
-								class="grid size-7 place-items-center rounded-full text-base-content/40 hover:text-error"
+								class="grid size-7 place-items-center rounded-full text-base-content/65 hover:text-error"
 								onclick={() => handleDeleteSavedPeriod(sp)}
 								disabled={savingPrefs}
 								title="Remove saved range"
@@ -678,7 +704,7 @@
 							>
 						{/if}
 					</div>
-					<label class="flex items-center gap-2 text-sm text-base-content/60">
+					<label class="flex items-center gap-2 text-sm text-base-content/65">
 						Jump to
 						<input
 							type="date"
@@ -687,7 +713,7 @@
 							onchange={(e) => jumpToCycleForDate(e.currentTarget.value)}
 						/>
 					</label>
-					<div class="flex items-center gap-2 text-sm text-base-content/60 sm:ml-auto">
+					<div class="flex items-center gap-2 text-sm text-base-content/65 sm:ml-auto">
 						<span>Starts on day</span>
 						<input
 							type="number"
@@ -759,7 +785,7 @@
 			{#snippet header()}
 				{#if wallet.budget_type !== 'fixed'}
 					<label
-						class="flex cursor-pointer items-center gap-2 text-xs text-base-content/60"
+						class="flex cursor-pointer items-center gap-2 text-xs text-base-content/65"
 						title="Roll unspent budget into the next period"
 					>
 						Carry forward
@@ -775,7 +801,7 @@
 
 			{#if wallet.budget_type !== 'fixed' && effectivePeriodIncome === 0 && selectedPeriod !== 'all-time'}
 				<div
-					class="mb-4 flex items-center gap-2 rounded-field bg-base-200/70 px-3 py-2 text-xs text-base-content/60"
+					class="mb-4 flex items-center gap-2 rounded-field bg-base-200/70 px-3 py-2 text-xs text-base-content/65"
 				>
 					<Icon name="info" class="size-4" />
 					No income this period, so nothing is allocated yet. Switch to All Time to see the full allocation.
@@ -807,6 +833,7 @@
 					))}
 					{const spentPct = $derived(allocated > 0 ? Math.min(100, (spent / allocated) * 100) : 0)}
 					{const overBudget = $derived(remaining < -OVERAGE_EPSILON)}
+					{const nearLimit = $derived(!overBudget && spentPct >= 85)}
 					<div>
 						<div class="flex items-center justify-between gap-2">
 							<div class="flex min-w-0 items-center gap-2">
@@ -830,32 +857,45 @@
 								</label>
 								<span class="truncate font-medium">{category.name}</span>
 								{#if wallet.budget_type !== 'fixed'}
-									<span class="text-xs text-base-content/45 tabular-nums">{category.percentage}%</span>
+									<span class="text-xs text-base-content/65 tabular-nums">{category.percentage}%</span>
 								{/if}
 							</div>
 							<span
 								class={[
 									'shrink-0 text-sm font-semibold tabular-nums',
-									overBudget ? 'text-error' : 'text-base-content'
+									overBudget ? 'text-error' : nearLimit ? 'text-warning' : 'text-base-content'
 								]}
 							>
 								{formatCurrency(Math.abs(remaining), wallet.currency)}
-								<span class="font-normal text-base-content/50">{overBudget ? 'over' : 'left'}</span>
+								<span class="font-normal text-base-content/65">{overBudget ? 'over' : 'left'}</span>
 							</span>
 						</div>
-						<div class="mt-2 h-2 overflow-hidden rounded-full bg-base-200">
+						<div
+							class="mt-2 h-2.5 overflow-hidden rounded-full bg-base-300/60"
+							role="meter"
+							aria-label="{category.name} spent"
+							aria-valuemin="0"
+							aria-valuemax="100"
+							aria-valuenow={Math.round(overBudget ? 100 : spentPct)}
+							aria-valuetext="{formatCurrency(spent, wallet.currency)} of {formatCurrency(
+								allocated,
+								wallet.currency
+							)}"
+						>
 							<div
 								class="h-full rounded-full transition-all"
 								style:width="{overBudget ? 100 : spentPct}%"
 								style:background-color={overBudget ? 'var(--color-error)' : category.color}
 							></div>
 						</div>
-						<div class="mt-1.5 flex items-center justify-between gap-2 text-xs text-base-content/50">
+						<div class="mt-1.5 flex items-center justify-between gap-2 text-xs text-base-content/65">
 							<span class="tabular-nums">
-								<span class={[spent > 0 && 'font-medium text-error']}
+								<span class={['font-medium', overBudget ? 'text-error' : 'text-base-content']}
 									>{formatCurrency(spent, wallet.currency)}</span
 								>
-								of {formatCurrency(allocated, wallet.currency)}
+								of {formatCurrency(allocated, wallet.currency)}{allocated > 0 && !overBudget
+									? ` · ${Math.round(spentPct)}% used`
+									: ''}
 							</span>
 							{#if overBudget && wallet.budget_type === 'percentage'}
 								<button
@@ -870,12 +910,12 @@
 							{/if}
 						</div>
 						{#each covers as cover (cover.id + cover.direction)}
-							<div class="mt-1 flex items-center gap-1 text-xs text-base-content/55">
+							<div class="mt-1 flex items-center gap-1 text-xs text-base-content/65">
 								<Icon
 									name="transfer"
 									class={[
 										'size-3',
-										cover.direction === 'in' ? 'text-success' : 'text-base-content/40'
+										cover.direction === 'in' ? 'text-success' : 'text-base-content/65'
 									]}
 								/>
 								<span>
@@ -889,7 +929,7 @@
 										: ''}
 								</span>
 								<button
-									class="btn btn-square text-base-content/40 btn-ghost btn-xs hover:text-error"
+									class="btn btn-square text-base-content/65 btn-ghost btn-xs hover:text-error"
 									onclick={() => handleRemoveCover(cover.id)}
 									title="Undo this cover"
 									aria-label="Undo this cover"
@@ -908,7 +948,7 @@
 			<div class="mb-4 flex items-start justify-between gap-3">
 				<div class="min-w-0">
 					<h2 class="text-lg font-semibold">Transactions</h2>
-					<p class="mt-0.5 text-sm text-base-content/55">{describeRange(dateRange)}</p>
+					<p class="mt-0.5 text-sm text-base-content/65">{describeRange(dateRange)}</p>
 				</div>
 				<div class="flex shrink-0 items-center gap-1">
 					{#if pagedResult.totalItems > 0}
@@ -944,11 +984,17 @@
 	</div>
 
 	<!-- Add Transaction Modal -->
-	<Modal bind:open={showAddTransaction} title="Add transaction" description={wallet.name}>
+	<Modal
+		bind:open={showAddTransaction}
+		title="Add transaction"
+		description={wallet.name}
+		focus="input[type=number]"
+	>
 		<TransactionForm
 			{wallet}
 			onSuccess={(tx) => {
 				showAddTransaction = false;
+				toastSaved('Transaction added', tx);
 				promptCoverIfOver(tx);
 			}}
 		/>
@@ -1042,6 +1088,7 @@
 				wallets={allWallets}
 				onSuccess={() => {
 					showTransfer = false;
+					toast.success('Transfer done');
 				}}
 				onCancel={() => (showTransfer = false)}
 			/>
@@ -1066,6 +1113,7 @@
 				onSuccess={(tx) => {
 					const previous = transactionToEdit ?? undefined;
 					transactionToEdit = null;
+					toastSaved('Changes saved', tx);
 					refreshAll();
 					promptCoverIfOver(tx, previous);
 				}}
@@ -1085,6 +1133,7 @@
 					wallets={allWallets}
 					onCovered={() => {
 						coverRequest = null;
+						toast.success('Overage covered');
 						refreshAll();
 					}}
 					onSkip={() => (coverRequest = null)}

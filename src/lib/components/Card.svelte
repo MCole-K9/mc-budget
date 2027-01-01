@@ -36,7 +36,7 @@
 						<h2 class="text-base font-semibold">{title}</h2>
 					{/if}
 					{#if subtitle}
-						<p class="mt-0.5 text-sm text-base-content/55">{subtitle}</p>
+						<p class="mt-0.5 text-sm text-base-content/65">{subtitle}</p>
 					{/if}
 				</div>
 				{#if header}

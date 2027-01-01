@@ -19,6 +19,6 @@
 	{#if error}
 		<span class="text-xs text-error">{error}</span>
 	{:else if hint}
-		<span class="text-xs text-base-content/50">{hint}</span>
+		<span class="text-xs text-base-content/65">{hint}</span>
 	{/if}
 </label>
