@@ -49,7 +49,6 @@ describe('sign-in check', () => {
 			url: new URL(`http://localhost${routeId}`),
 			route: { id: routeId },
 			locals: {} as App.Locals,
-			isDataRequest: false,
 			isRemoteRequest
 		};
 		const resolve = async () => new Response('page');
@@ -66,11 +65,11 @@ describe('sign-in check', () => {
 		}
 	);
 
-	it('lets a signed-out remote call through, so it fails instead of looking saved', async () => {
-		expect((await visit('/wallets/[id]', true)).status).toBe(200);
-	});
-
 	it.each(['/', '/auth/login', '/auth/register'])('leaves %s open', async (routeId) => {
 		expect((await visit(routeId)).status).toBe(200);
+	});
+
+	it('lets a remote function called from a protected page report the missing session', async () => {
+		expect((await visit('/presets', true)).status).toBe(200);
 	});
 });
