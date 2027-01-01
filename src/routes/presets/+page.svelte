@@ -62,7 +62,7 @@
 	}
 
 	function usePreset(preset: BudgetPreset) {
-		goto(resolve('/wallets/new'), { state: { presetId: preset.id } });
+		goto(resolve(`/wallets/new?preset=${preset.id}`));
 	}
 </script>
 

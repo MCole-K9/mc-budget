@@ -58,7 +58,9 @@
 	const categoriesValid = $derived(validateCategories(categories, budgetType).valid);
 
 	// Preselected from the Presets page ("Use preset")
-	const requestedPreset = untrack(() => presets.find((p) => p.id === page.state.presetId));
+	const requestedPreset = untrack(() =>
+		presets.find((p) => p.id === page.url.searchParams.get('preset'))
+	);
 	if (requestedPreset) handlePresetSelect(requestedPreset);
 
 	function handlePresetSelect(preset: BudgetPreset) {

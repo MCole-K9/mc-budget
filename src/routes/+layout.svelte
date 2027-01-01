@@ -34,8 +34,8 @@
 		if (type !== 'enter' && auth.user) refreshAll();
 	});
 
-	// An installed app can stay open for weeks. After a new release, make the next page change a
-	// full load, so the app doesn't keep running old code.
+	// An installed app can stay open for weeks. Once a new release is detected, make the next page
+	// change a full load, so the app doesn't keep running old code.
 	beforeNavigate(({ willUnload, to }) => {
 		if (updated.current && !willUnload && to?.url) location.href = to.url.href;
 	});

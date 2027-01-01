@@ -10,7 +10,7 @@ const { handle } = await import('./hooks.server');
 
 const forged = JSON.stringify({ token: '', record: { id: 'forged', admin: true } });
 
-function request(during: (locals: App.Locals) => void) {
+function request(during: (locals: App.Locals) => void, isRemoteRequest = true) {
 	const event = {
 		request: new Request('http://localhost/_app/remote/x/y', {
 			headers: { cookie: `pb_auth=${encodeURIComponent(forged)}` }
@@ -19,7 +19,7 @@ function request(during: (locals: App.Locals) => void) {
 		route: { id: '/' },
 		locals: {} as App.Locals,
 		isDataRequest: false,
-		isRemoteRequest: true
+		isRemoteRequest
 	};
 	const resolve = async () => {
 		during(event.locals);
@@ -72,4 +72,9 @@ describe('sign-in check', () => {
 	it('lets a remote function called from a protected page report the missing session', async () => {
 		expect((await visit('/presets', true)).status).toBe(200);
 	});
+});
+
+it('keeps pages out of the browser cache', async () => {
+	const page = await request(() => {}, false);
+	expect(page.headers.get('cache-control')).toBe('private, no-store');
 });
