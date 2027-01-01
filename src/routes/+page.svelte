@@ -135,9 +135,7 @@
 	{:else}
 		<!-- Overview -->
 		<section class="mb-10 grid grid-cols-2 gap-3 xl:grid-cols-4">
-			<div
-				class="logo-texture col-span-2 overflow-hidden brand-panel p-5 [--texture-width:12rem] [--texture:9%] sm:[--texture-width:18rem]"
-			>
+			<div class="logo-mark col-span-2 overflow-hidden brand-panel p-5 [--mark-opacity:8%]">
 				<p class="text-xs font-semibold tracking-wider uppercase opacity-85">Total balance</p>
 				<div class="relative mt-2 space-y-1">
 					{#each balances as [currency, total] (currency)}

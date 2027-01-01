@@ -266,7 +266,9 @@
 		</nav>
 	</div>
 {:else}
-	<div class="logo-texture flex min-h-dvh flex-col">
+	<div
+		class="logo-mark flex min-h-dvh flex-col [--mark-size:clamp(26rem,55vw,52rem)] [--mark-x:calc(var(--mark-size)*-0.25)] [--mark-y:calc(100svh-var(--mark-size)*0.8)]"
+	>
 		<header class="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
 			{@render logo()}
 			<div class="flex items-center gap-1 sm:gap-2">

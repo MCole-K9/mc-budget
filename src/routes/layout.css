@@ -120,22 +120,22 @@
 	border-radius: var(--radius-box);
 }
 
-/* The logo, repeated and faint, behind what is in the box. It takes the box's text color, so it
-   works in light and dark. --texture sets its strength; keep it low enough to read text over.
-   --texture-width keeps it to the right side, clear of amounts; 6rem steps never cut a logo */
-@utility logo-texture {
+/* One huge, faint logo running off the edge of a box, behind what is in it. It takes the box's
+   text color, so it works in light and dark. Keep --mark-opacity low enough to read text over */
+@utility logo-mark {
 	position: relative;
 	isolation: isolate;
 	&::before {
 		content: '';
 		position: absolute;
-		inset: 0 0 0 auto;
-		width: var(--texture-width, 100%);
+		inset: 0;
 		z-index: -1;
 		border-radius: inherit;
 		background-color: currentColor;
-		opacity: var(--texture, 4%);
-		mask: url('../lib/assets/logo-texture.svg') 100% 0 / 6rem;
+		opacity: var(--mark-opacity, 4%);
+		mask: url('../lib/assets/logo-mark.svg') no-repeat;
+		mask-position: right var(--mark-x, -2.5rem) top var(--mark-y, -2.5rem);
+		mask-size: var(--mark-size, 14rem);
 		pointer-events: none;
 	}
 }

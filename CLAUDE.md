@@ -302,7 +302,7 @@ Use DaisyUI classes:
 
 Colors come from the two themes in `src/routes/layout.css`, taken from the logo. Use `text-brand` and `bg-brand/10` for links, the current page and icon chips, `btn-primary` for the main action, and at least `text-base-content/65` for small text so it stays readable.
 
-Keep surfaces flat, without gradients. `logo-texture` puts the logo faintly behind a box; it is for the balance cards and the signed-out pages only.
+Keep surfaces flat, without gradients. `logo-mark` puts one huge, faint logo running off the edge of a box; it is for the balance cards and the signed-out pages only.
 
 ## UI SDK
 
