@@ -1,5 +1,6 @@
 import type { Wallet } from '#lib/types/budget.ts';
 import { countMonths, endOfMonth, isDateInRange, todayYmd, type DateRange } from './dateRange';
+import { roundMoney } from './format';
 
 /** A budget cover as seen from one wallet: money's budget moving into or out of one of its categories. */
 export type CoverNote = {
@@ -55,43 +56,83 @@ export function getOpeningDate(
 	return firstTransactionDate && firstTransactionDate < opened ? firstTransactionDate : opened;
 }
 
+/** Whether a period's money is all the wallet had by then: carried forward, or opened in the period */
+export function holdsWholeBalance(
+	wallet: Wallet,
+	summary: WalletSummary,
+	range: DateRange
+): boolean {
+	const opened = getOpeningDate(wallet, summary.firstTransactionDate);
+	if (range.endDate && range.endDate < opened) return false;
+	return wallet.carry_forward || isDateInRange(range, opened);
+}
+
+function getTotalSpent(summary: WalletSummary): number {
+	return Object.values(summary.spendingByCategory).reduce((s, v) => s + v, 0);
+}
+
 /**
- * Money available to split across a percentage wallet's categories in a period; negative when the
+ * Money to split across a percentage wallet's categories in a period; negative when the
  * wallet is in debt or more was transferred out than came in. An empty range means all time.
  */
-export function getEffectiveIncome(wallet: Wallet, summary: WalletSummary, range: DateRange): number {
+export function getEffectiveIncome(
+	wallet: Wallet,
+	summary: WalletSummary,
+	range: DateRange
+): number {
 	const opened = getOpeningDate(wallet, summary.firstTransactionDate);
 	if (range.endDate && range.endDate < opened) return 0;
 
-	// The period holds all of the wallet's money so far (carried forward, or because the wallet
-	// opened in it): its closing balance before spending, minus cover money
-	if (wallet.carry_forward || isDateInRange(range, opened)) {
-		const spent = Object.values(summary.spendingByCategory).reduce((s, v) => s + v, 0);
+	// All of the wallet's money so far: its closing balance before spending, minus cover money
+	if (holdsWholeBalance(wallet, summary, range)) {
 		return (
-			wallet.balance - summary.netAfterEnd - summary.earmarkedIn + summary.earmarkedOut + spent
+			wallet.balance -
+			summary.netAfterEnd -
+			summary.earmarkedIn +
+			summary.earmarkedOut +
+			getTotalSpent(summary)
 		);
 	}
 	return summary.income + summary.transfersIn - summary.transfersOut;
 }
 
-/** What getEffectiveIncome is made of. `income` is the same figure Reports shows for the wallet. */
-export function getAvailableParts(
+/**
+ * A percentage wallet's totals for a period: `toBudget` − `spent` = `left`. Cover money counts here,
+ * so `left` is what the categories have left together. It is also the wallet's closing balance when
+ * the period holds all of its money (see holdsWholeBalance).
+ */
+export function getPeriodTotals(
+	wallet: Wallet,
+	summary: WalletSummary,
+	range: DateRange
+): { toBudget: number; spent: number; left: number } {
+	const toBudget =
+		getEffectiveIncome(wallet, summary, range) + summary.earmarkedIn - summary.earmarkedOut;
+	const spent = getTotalSpent(summary);
+	// `|| 0` turns -0 into 0, which would be shown as "-$0.00"
+	return { toBudget, spent, left: roundMoney(toBudget - spent, wallet.currency) || 0 };
+}
+
+/** What `toBudget` is made of. `Income` is the same figure Reports shows for the wallet. */
+export function getBudgetParts(
 	wallet: Wallet,
 	summary: WalletSummary,
 	range: DateRange
 ): { label: string; amount: number }[] {
-	const openedInRange = isDateInRange(
-		range,
-		getOpeningDate(wallet, summary.firstTransactionDate)
-	);
+	const openedInRange = isDateInRange(range, getOpeningDate(wallet, summary.firstTransactionDate));
 	const income = summary.income + (openedInRange ? wallet.initial_balance : 0);
 	const transfers = summary.transfersIn - summary.transfersOut;
-	// Resets only change what is available when the period holds all of the wallet's money
+	// Resets only change what there is to budget when the period holds all of the wallet's money
 	const resets = wallet.carry_forward || openedInRange ? summary.adjustments : 0;
+	const covers = summary.earmarkedIn - summary.earmarkedOut;
 	const rest = getEffectiveIncome(wallet, summary, range) - income - transfers - resets;
 	return [
 		{ label: 'Income', amount: income },
 		{ label: 'Transfers', amount: transfers },
+		{
+			label: covers < 0 ? 'Covers for other wallets' : 'Covers from other wallets',
+			amount: covers
+		},
 		{ label: 'Balance resets', amount: resets },
 		// Nothing comes before the opening date, except cover money left by a deleted wallet
 		{ label: openedInRange ? 'Other' : 'Carried forward', amount: rest }
@@ -127,7 +168,9 @@ export function getCategoryBudgets(
 	return wallet.categories.map((c) => {
 		const key = c.name.toLowerCase();
 		const base =
-			wallet.budget_type === 'fixed' ? (c.fixedAmount ?? 0) * months : (income * c.percentage) / 100;
+			wallet.budget_type === 'fixed'
+				? (c.fixedAmount ?? 0) * months
+				: (income * c.percentage) / 100;
 		const allocated = base + (summary.budgetShiftByCategory[key] ?? 0);
 		const spent = summary.spendingByCategory[key] ?? 0;
 		return { name: c.name, color: c.color, allocated, spent, remaining: allocated - spent };

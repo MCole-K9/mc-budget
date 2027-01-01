@@ -32,7 +32,7 @@
 	import { formatCurrency, formatSignedCurrency } from '#lib/utils/format.ts';
 	import { checkCategoryBudgets, removeBudgetCover } from '#lib/budgetCovers.remote.ts';
 	import { getStandardPeriodRange, getPayCycleRange, getPayCycleOffsetForDate, todayYmd, formatShortDate, isDateInRange, type DateRange } from '#lib/utils/dateRange.ts';
-	import { getAvailableParts, getEffectiveIncome, getBudgetMonths, getCategoryBudgets, OVERAGE_EPSILON, type CategoryBudget } from '#lib/utils/budget.ts';
+	import { getBudgetParts, getEffectiveIncome, getPeriodTotals, holdsWholeBalance, getBudgetMonths, getCategoryBudgets, OVERAGE_EPSILON, type CategoryBudget } from '#lib/utils/budget.ts';
 
 	const BUILTIN_PERIODS: { value: string; label: string }[] = [
 		{ value: 'this-month', label: 'This Month' },
@@ -351,7 +351,17 @@
 	// Income available for allocation in the selected period (see getEffectiveIncome)
 	const effectivePeriodIncome = $derived(getEffectiveIncome(wallet, summary, dateRange));
 
-	const availableParts = $derived(getAvailableParts(wallet, summary, dateRange));
+	const totals = $derived(getPeriodTotals(wallet, summary, dateRange));
+	const budgetParts = $derived(getBudgetParts(wallet, summary, dateRange));
+
+	// Why what's left differs from the balance shown beside it, when it does
+	const leftNote = $derived.by(() => {
+		if (Math.abs(totals.left - balanceToday) < OVERAGE_EPSILON) return undefined;
+		if (!holdsWholeBalance(wallet, summary, dateRange)) return 'From this period only';
+		return dateRange.endDate && dateRange.endDate < todayYmd()
+			? `At the end of ${formatShortDate(dateRange.endDate)}`
+			: 'After upcoming transactions';
+	});
 
 	// Allocated / spent / remaining per category, in wallet.categories order, including covers
 	const categoryBudgets = $derived(getCategoryBudgets(wallet, summary, dateRange));
@@ -453,22 +463,28 @@
 </svelte:head>
 
 <!-- A period total: beside its label in a narrow card, under it in a wide one -->
-{#snippet total(label: string, amount: number, tone?: string, note?: string)}
+{#snippet total(label: string, amount: number, size: string, tone?: string, note?: string)}
 	<div class="flex flex-wrap items-baseline justify-between gap-x-4 @lg:block">
 		<dt class="text-sm text-base-content/70">{label}</dt>
 		<dd class={['min-w-0 flex-1 text-right font-semibold @lg:mt-0.5 @lg:text-left', tone]}>
-			<Amount
-				value={formatCurrency(amount, wallet.currency)}
-				pair={formatCurrency(
-					Math.abs(effectivePeriodIncome) > Math.abs(totalSpent) ? effectivePeriodIncome : totalSpent,
-					wallet.currency
-				)}
-			/>
+			<Amount value={formatCurrency(amount, wallet.currency)} {size} />
 		</dd>
 		{#if note}
 			<dd class="w-full text-right text-xs text-base-content/65 @lg:mt-1 @lg:text-left">{note}</dd>
 		{/if}
 	</div>
+{/snippet}
+
+{#snippet toBudget()}
+	<span class="shrink-0">Money to budget</span>
+	<span
+		class={[
+			'min-w-0 flex-1 text-right font-medium',
+			totals.toBudget < 0 ? 'text-error' : 'text-base-content'
+		]}
+	>
+		<Amount value={formatCurrency(totals.toBudget, wallet.currency)} size="0.875rem" />
+	</span>
 {/snippet}
 
 <AuthGuard>
@@ -569,7 +585,8 @@
 						{wallet.currency} · {wallet.budget_type === 'fixed' ? 'Fixed limits' : '% of income'}
 					</p>
 				</div>
-				<!-- Each total has a whole line, so long amounts fit. What adds up to Available opens below -->
+				<!-- Each total has a whole line, so long amounts fit. The money there was to budget is the last line,
+				     and opens to show what it is made of -->
 				<section class="@container surface p-5 lg:col-span-2">
 					<h2 class="eyebrow">{periodLabel}</h2>
 					<dl
@@ -580,45 +597,61 @@
 					>
 						{#if wallet.budget_type !== 'fixed'}
 							{@render total(
-								'Available',
-								effectivePeriodIncome,
-								effectivePeriodIncome < 0 ? 'text-error' : 'text-success',
-								availableParts.length === 0
-									? 'No money came in'
-									: availableParts.length === 1
-										? `${availableParts[0].label} only`
-										: undefined
+								totals.left < 0 ? 'Over by' : 'Left',
+								Math.abs(totals.left),
+								'1.5rem',
+								totals.left < 0 ? 'text-error' : 'text-success',
+								leftNote
+							)}
+							{@render total(
+								'Spent',
+								totals.spent,
+								'1.125rem',
+								totals.spent > 0 ? 'text-error' : undefined
+							)}
+						{:else}
+							{@render total(
+								'Spent',
+								totalSpent,
+								'1.5rem',
+								totalSpent > 0 ? 'text-error' : undefined,
+								`of ${formatCurrency(totalAllocated, wallet.currency)} budgeted`
 							)}
 						{/if}
-						{@render total(
-							'Spent',
-							totalSpent,
-							totalSpent > 0 ? 'text-error' : undefined,
-							`of ${formatCurrency(totalAllocated, wallet.currency)} budgeted`
-						)}
 					</dl>
-					{#if wallet.budget_type !== 'fixed' && availableParts.length > 1}
-						<details class="group mt-3 border-t border-base-300/70 pt-1.5 text-sm">
-							<summary
-								class="-mx-2 -mb-1.5 flex cursor-pointer list-none items-center justify-between gap-3 rounded-field px-2 py-2 text-base-content/70 outline-none hover:text-base-content focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-details-marker]:hidden"
-							>
-								What makes up Available
-								<Icon
-									name="chevron-down"
-									class="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-								/>
-							</summary>
-							<dl class="mt-3 space-y-1.5">
-								{#each availableParts as part (part.label)}
-									<div class="flex items-baseline justify-between gap-4">
-										<dt class="text-base-content/65">{part.label}</dt>
-										<dd class="font-medium tabular-nums">
-											{formatSignedCurrency(part.amount, wallet.currency)}
-										</dd>
-									</div>
-								{/each}
-							</dl>
-						</details>
+					{#if wallet.budget_type !== 'fixed'}
+						<div class="mt-3 border-t border-base-300/70 pt-1.5 text-sm">
+							{#if budgetParts.length > 1}
+								<details class="group">
+									<summary
+										class="-mx-2 -mb-1.5 flex cursor-pointer list-none items-center gap-3 rounded-field px-2 py-2 text-base-content/70 outline-none hover:text-base-content focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-details-marker]:hidden"
+									>
+										{@render toBudget()}
+										<Icon
+											name="chevron-down"
+											class="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+										/>
+									</summary>
+									<dl class="mt-3 space-y-1.5">
+										{#each budgetParts as part (part.label)}
+											<div class="flex items-baseline justify-between gap-4 pr-7">
+												<dt class="text-base-content/65">{part.label}</dt>
+												<dd class="font-medium tabular-nums">
+													{formatSignedCurrency(part.amount, wallet.currency)}
+												</dd>
+											</div>
+										{/each}
+									</dl>
+								</details>
+							{:else}
+								<div class="-mb-1.5 flex items-center gap-3 py-2 text-base-content/70">
+									{@render toBudget()}
+								</div>
+								<p class="text-xs text-base-content/65">
+									{budgetParts.length === 0 ? 'No money came in' : `${budgetParts[0].label} only`}
+								</p>
+							{/if}
+						</div>
 					{/if}
 				</section>
 			</div>
