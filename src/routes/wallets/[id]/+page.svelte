@@ -903,19 +903,25 @@
 			</div>
 		</Card>
 
-		<!-- Transactions -->
-		<Card title="Transactions" subtitle={describeRange(dateRange)}>
-			{#snippet header()}
-				{#if pagedResult.totalItems > 0}
-					<button class="btn btn-ghost btn-sm" onclick={exportCsv} title="Export as CSV">
-						<Icon name="download" class="size-4" />
-						<span class="hidden sm:inline">CSV</span>
-					</button>
-				{/if}
-				<Button size="sm" variant="soft" icon="plus" onclick={() => (showAddTransaction = true)}>
-					Add
-				</Button>
-			{/snippet}
+		<!-- Transactions: no card around the list, so its rows get the full page width -->
+		<section>
+			<div class="mb-4 flex items-start justify-between gap-3">
+				<div class="min-w-0">
+					<h2 class="text-lg font-semibold">Transactions</h2>
+					<p class="mt-0.5 text-sm text-base-content/55">{describeRange(dateRange)}</p>
+				</div>
+				<div class="flex shrink-0 items-center gap-1">
+					{#if pagedResult.totalItems > 0}
+						<button class="btn btn-ghost btn-sm" onclick={exportCsv} title="Export as CSV">
+							<Icon name="download" class="size-4" />
+							<span class="hidden sm:inline">CSV</span>
+						</button>
+					{/if}
+					<Button size="sm" variant="soft" icon="plus" onclick={() => (showAddTransaction = true)}>
+						Add
+					</Button>
+				</div>
+			</div>
 
 			<TransactionList
 				transactions={pagedResult.items}
@@ -925,7 +931,7 @@
 			/>
 
 			{#if pagedResult.totalItems > 0}
-				<div class="mt-5">
+				<div class="mt-6">
 					<Pagination
 						page={currentPage}
 						totalPages={pagedResult.totalPages}
@@ -934,7 +940,7 @@
 					/>
 				</div>
 			{/if}
-		</Card>
+		</section>
 	</div>
 
 	<!-- Add Transaction Modal -->
