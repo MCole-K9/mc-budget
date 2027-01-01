@@ -1,5 +1,5 @@
 export const CONNECTION_LOST_MESSAGE =
-	"Can't reach MC Budget. Your entry is still here. Once you're connected, check that it isn't already in the list, then try again.";
+	"Can't reach MC Budget. Your entry is still here. Try again once you're connected, then check the list: if it was saved twice, delete one.";
 
 interface SubmittedForm {
 	submit(): Promise<boolean>;

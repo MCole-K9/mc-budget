@@ -244,7 +244,10 @@
 
 	<!-- Next to the button, because the top of the form can be out of view on a phone -->
 	{#if connectionLost}
-		<Alert type="error">{CONNECTION_LOST_MESSAGE}</Alert>
+		<Alert type="error">
+			{CONNECTION_LOST_MESSAGE}
+			If it repeats monthly, also check the Recurring page for a second schedule.
+		</Alert>
 	{/if}
 
 	<Button type="submit" variant="primary" class="w-full" loading={!!createTransaction.pending}>

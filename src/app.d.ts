@@ -9,9 +9,7 @@ declare global {
 			user: RecordModel | null;
 		}
 		// interface PageData {}
-		interface PageState {
-			presetId?: string;
-		}
+		// interface PageState {}
 		// interface Platform {}
 	}
 }

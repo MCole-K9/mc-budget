@@ -96,6 +96,9 @@ export const handle: Handle = async ({ event, resolve: resolveRequest }) => {
 	const isBackground = event.isDataRequest || event.isRemoteRequest;
 	if (isBackground && !authChanged && !renewalDue) return response;
 
+	// Pages hold private money data; keep them out of the browser's cache, also after a sign-out
+	response.headers.set('cache-control', 'private, no-store');
+
 	// httpOnly: true keeps the auth token out of client-side JS, reducing XSS token theft risk.
 	// Note: PocketBase realtime/SSE subscriptions require httpOnly: false (JS must read the cookie
 	// to authenticate the WebSocket). This app does not use realtime, so true is safe here.

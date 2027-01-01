@@ -3,6 +3,7 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="theme-color" content="#ffffff" />
 		<title>Offline - MC Budget</title>
 		<!-- Shown by the service worker when the server can't be reached. Everything is inline,
 		     because nothing else can load at that moment. Colors match layout.css. -->
@@ -67,7 +68,10 @@
 				// Storage unavailable; use the system preference
 			}
 			const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
-			document.documentElement.dataset.theme = theme || (prefersDark ? 'dark' : 'light');
+			theme ||= prefersDark ? 'dark' : 'light';
+			document.documentElement.dataset.theme = theme;
+			// Same title bar colors as app.html
+			if (theme === 'dark') document.querySelector('meta[name="theme-color"]').content = '#171920';
 
 			// The address bar still holds the page that was asked for, so a reload opens it
 			addEventListener('online', () => location.reload());

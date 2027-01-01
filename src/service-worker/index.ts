@@ -5,7 +5,7 @@ import { asset } from '$app/paths';
 // The only thing stored on the device is the offline page. Pages, query results and receipts hold
 // private money data and always come from the server: nothing stays behind after a sign-out, and
 // nobody sees an old balance. Keep it that way when you change this file.
-const CACHE_PREFIX = 'offline-';
+const CACHE_PREFIX = 'mc-budget-offline-';
 const CACHE = CACHE_PREFIX + version;
 const OFFLINE_PAGE = asset('offline.html');
 
@@ -33,6 +33,8 @@ self.addEventListener('fetch', (event) => {
 	if (event.request.mode !== 'navigate' || event.request.method !== 'GET') return;
 
 	event.respondWith(
-		fetch(event.request).catch(async () => (await caches.match(OFFLINE_PAGE)) ?? Response.error())
+		fetch(event.request).catch(
+			async () => (await caches.match(OFFLINE_PAGE, { cacheName: CACHE })) ?? Response.error()
+		)
 	);
 });
