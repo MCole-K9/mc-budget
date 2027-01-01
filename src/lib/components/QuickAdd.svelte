@@ -31,7 +31,8 @@
 
 	let { class: className, dock = false, side = 'bottom' }: Props = $props();
 
-	const wallets = $derived(await getWallets());
+	// Empty on a failed load, so the page's own error shows. The next refresh fills it again.
+	const wallets = $derived(await getWallets().catch(() => []));
 
 	// On a wallet's page, or with a single wallet, there is nothing to choose
 	const target = $derived(

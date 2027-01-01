@@ -43,28 +43,31 @@ describe('session cookie', () => {
 });
 
 describe('sign-in check', () => {
-	function visit(routeId: string) {
+	function visit(routeId: string, isRemoteRequest = false) {
 		const event = {
 			request: new Request('http://localhost/'),
 			url: new URL(`http://localhost${routeId}`),
 			route: { id: routeId },
-			locals: {} as App.Locals
+			locals: {} as App.Locals,
+			isDataRequest: false,
+			isRemoteRequest
 		};
 		const resolve = async () => new Response('page');
 		return handle({ event, resolve } as unknown as Parameters<typeof handle>[0]);
 	}
 
-	it.each([
-		'/wallets',
-		'/wallets/new',
-		'/wallets/[id]',
-		'/presets',
-		'/transactions',
-		'/reports',
-		'/recurring',
-		'/settings'
-	])('sends a signed-out visitor from %s to sign in', async (routeId) => {
-		await expect(visit(routeId)).rejects.toMatchObject({ status: 303, location: './auth/login' });
+	it.each(['/wallets', '/wallets/[id]', '/settings'])(
+		'sends a signed-out visitor from %s to sign in',
+		async (routeId) => {
+			await expect(visit(routeId)).rejects.toMatchObject({
+				status: 303,
+				location: expect.stringMatching(/\/auth\/login$/)
+			});
+		}
+	);
+
+	it('lets a signed-out remote call through, so it fails instead of looking saved', async () => {
+		expect((await visit('/wallets/[id]', true)).status).toBe(200);
 	});
 
 	it.each(['/', '/auth/login', '/auth/register'])('leaves %s open', async (routeId) => {

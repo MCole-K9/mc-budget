@@ -32,7 +32,8 @@
 		run: () => unknown;
 	};
 
-	const wallets = $derived(await getWallets());
+	// Empty on a failed load, so the page's own error shows. The next refresh fills it again.
+	const wallets = $derived(await getWallets().catch(() => []));
 
 	const groups = $derived<{ label: string; entries: Entry[] }[]>([
 		{

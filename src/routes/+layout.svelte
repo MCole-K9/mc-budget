@@ -21,6 +21,7 @@
 		MenuSeparator,
 		MenuTrigger
 	} from '@ui-sdk/svelte/menu';
+	import { toast } from '@ui-sdk/svelte/toast';
 
 	let { data, children } = $props();
 
@@ -42,6 +43,8 @@
 	async function handleLogout() {
 		await logout();
 		auth.clear();
+		// They can name a transaction and its amount
+		toast.dismiss();
 		await goto(resolve('/auth/login'));
 	}
 

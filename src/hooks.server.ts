@@ -52,7 +52,10 @@ export const handle: Handle = async ({ event, resolve: resolveRequest }) => {
 		event.locals.pb.authStore.clear();
 	}
 
-	const routeId = event.route.id;
+	// Only page visits are redirected. A remote function carries its page's route too, but SvelteKit
+	// treats a redirect from here as a successful call, so a save without a session would look done.
+	// Remote functions run with this request's own PocketBase client, which has no access signed out.
+	const routeId = event.isRemoteRequest ? null : event.route.id;
 	const isAuthenticated = !!event.locals.user;
 	const isApproved = event.locals.user?.approved === true;
 

@@ -35,6 +35,7 @@
 <div class="flex w-full flex-col gap-1.5">
 	<Select
 		{items}
+		required
 		value={value || null}
 		onValueChange={(next) => next && (value = next)}
 		placeholder="Choose a category"
