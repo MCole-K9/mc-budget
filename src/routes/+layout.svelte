@@ -66,13 +66,6 @@
 		if (/mac|iphone|ipad/i.test(navigator.userAgent)) jumpKeys = '⌘ K';
 	});
 
-	// Pages where a floating add button is in the way: they have their own, or nothing to add to
-	const hideQuickAdd = $derived(
-		['/wallets/[id]', '/wallets/new', '/reports', '/presets', '/settings'].includes(
-			page.route.id ?? ''
-		)
-	);
-
 	function isActive(href: string): boolean {
 		const path = page.url.pathname;
 		if (href === resolve('/')) return path === href;
@@ -245,21 +238,9 @@
 			</div>
 		</header>
 
-		<main class="mx-auto w-full max-w-5xl px-4 pt-6 pb-40 sm:px-6 lg:px-10 lg:pt-10 lg:pb-12">
+		<main class="mx-auto w-full max-w-5xl px-4 pt-6 pb-24 sm:px-6 lg:px-10 lg:pt-10 lg:pb-12">
 			{@render children()}
 		</main>
-
-		<!-- Mobile add button, within thumb's reach. In the middle, where it covers no amounts -->
-		{#if !hideQuickAdd}
-			<svelte:boundary>
-				<QuickAdd
-					iconOnly
-					side="top"
-					class="btn fixed inset-x-0 mx-auto bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 btn-circle shadow-lg shadow-base-content/25 btn-lg btn-primary lg:hidden"
-				/>
-				{#snippet pending()}{/snippet}
-			</svelte:boundary>
-		{/if}
 
 		<!-- Mobile bottom navigation -->
 		<nav
@@ -277,6 +258,11 @@
 					<span class="dock-label">{item.short}</span>
 				</a>
 			{/each}
+			<!-- In the bar rather than floating above it, so it never covers the page -->
+			<svelte:boundary>
+				<QuickAdd dock side="top" class="text-base-content/65" />
+				{#snippet pending()}<span></span>{/snippet}
+			</svelte:boundary>
 		</nav>
 	</div>
 {:else}

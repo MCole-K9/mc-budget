@@ -24,12 +24,12 @@
 	interface Props {
 		/** Classes for the button */
 		class?: ClassValue;
-		/** Show only the plus sign; the label stays for screen readers */
-		iconOnly?: boolean;
+		/** Draw it as an item of the phone's bottom bar */
+		dock?: boolean;
 		side?: 'top' | 'bottom';
 	}
 
-	let { class: className, iconOnly = false, side = 'bottom' }: Props = $props();
+	let { class: className, dock = false, side = 'bottom' }: Props = $props();
 
 	const wallets = $derived(await getWallets());
 
@@ -44,8 +44,17 @@
 </script>
 
 {#snippet content()}
-	<Icon name="plus" class={iconOnly ? 'size-6' : 'size-4'} />
-	<span class={iconOnly ? 'sr-only' : undefined}>Add transaction</span>
+	{#if dock}
+		<span
+			class="-mt-1.5 -mb-0.5 grid size-7 place-items-center rounded-full bg-primary text-primary-content"
+		>
+			<Icon name="plus" class="size-4.5" />
+		</span>
+		<span class="dock-label">Add<span class="sr-only"> transaction</span></span>
+	{:else}
+		<Icon name="plus" class="size-4" />
+		Add transaction
+	{/if}
 {/snippet}
 
 {#if target}
