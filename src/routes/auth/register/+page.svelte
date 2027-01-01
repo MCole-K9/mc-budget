@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/Button.svelte';
 	import Alert from '#lib/components/Alert.svelte';
-	import Icon from '#lib/components/Icon.svelte';
+	import Logo from '#lib/components/Logo.svelte';
 
 	const registerForm = register;
 </script>
@@ -14,11 +14,7 @@
 
 <div class="mx-auto max-w-sm pt-4 sm:pt-12">
 	<div class="mb-8 text-center">
-		<span
-			class="mx-auto mb-4 grid size-12 place-items-center rounded-2xl bg-primary text-primary-content shadow-lg shadow-primary/25"
-		>
-			<Icon name="wallet" class="size-6" />
-		</span>
+		<Logo class="mx-auto mb-4 size-14" />
 		<h1 class="text-2xl font-bold tracking-tight">Create your account</h1>
 		<p class="mt-1 text-sm text-base-content/55">Start budgeting in under a minute</p>
 	</div>

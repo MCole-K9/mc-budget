@@ -6,34 +6,24 @@ import { PUBLIC_POCKETBASE_URL } from '$app/env/public';
 import PocketBase, { getTokenPayload } from 'pocketbase';
 import { getPrivateInstance } from '#lib/server/settings.ts';
 
-const guestOnlyRoutes: string[] = [resolve('/auth/login'), resolve('/auth/register')];
+// Route ids, not paths: during a request resolve() returns a path relative to the page, such as
+// './wallets', which never equals the pathname.
+const guestOnlyRoutes = ['/auth/login', '/auth/register'];
+const protectedRoutes = [
+	'/wallets',
+	'/presets',
+	'/transactions',
+	'/reports',
+	'/recurring',
+	'/settings'
+];
 
-function isProtectedRoute(pathname: string) {
-	const walletsPath = resolve('/wallets');
-	const presetsPath = resolve('/presets');
-	const transactionsPath = resolve('/transactions');
-	const reportsPath = resolve('/reports');
-	const recurringPath = resolve('/recurring');
-	const settingsPath = resolve('/settings');
-
-	return (
-		pathname === walletsPath ||
-		pathname.startsWith(`${walletsPath}/`) ||
-		pathname === presetsPath ||
-		pathname.startsWith(`${presetsPath}/`) ||
-		pathname === transactionsPath ||
-		pathname.startsWith(`${transactionsPath}/`) ||
-		pathname === reportsPath ||
-		pathname.startsWith(`${reportsPath}/`) ||
-		pathname === recurringPath ||
-		pathname.startsWith(`${recurringPath}/`) ||
-		pathname === settingsPath ||
-		pathname.startsWith(`${settingsPath}/`)
-	);
+function isProtectedRoute(routeId: string | null) {
+	return protectedRoutes.some((route) => routeId === route || routeId?.startsWith(`${route}/`));
 }
 
-function isGuestOnlyRoute(pathname: string) {
-	return guestOnlyRoutes.includes(pathname);
+function isGuestOnlyRoute(routeId: string | null) {
+	return routeId !== null && guestOnlyRoutes.includes(routeId);
 }
 
 function secondsLeft(token: string) {
@@ -62,7 +52,7 @@ export const handle: Handle = async ({ event, resolve: resolveRequest }) => {
 		event.locals.pb.authStore.clear();
 	}
 
-	const pathname = event.url.pathname;
+	const routeId = event.route.id;
 	const isAuthenticated = !!event.locals.user;
 	const isApproved = event.locals.user?.approved === true;
 
@@ -72,16 +62,16 @@ export const handle: Handle = async ({ event, resolve: resolveRequest }) => {
 		event.locals.pb.authStore.clear();
 		event.locals.user = null;
 
-		if (isProtectedRoute(pathname)) {
+		if (isProtectedRoute(routeId)) {
 			redirect(303, `${resolve('/auth/login')}?approval=required`);
 		}
 	}
 
-	if (!event.locals.user && isProtectedRoute(pathname)) {
+	if (!event.locals.user && isProtectedRoute(routeId)) {
 		redirect(303, resolve('/auth/login'));
 	}
 
-	if (event.locals.user && isGuestOnlyRoute(pathname)) {
+	if (event.locals.user && isGuestOnlyRoute(routeId)) {
 		redirect(303, resolve('/wallets'));
 	}
 

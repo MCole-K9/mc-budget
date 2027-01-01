@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import Button from '#lib/components/Button.svelte';
 	import Alert from '#lib/components/Alert.svelte';
-	import Icon from '#lib/components/Icon.svelte';
+	import Logo from '#lib/components/Logo.svelte';
 
 	const loginForm = login;
 	const approvalPending = $derived(page.url.searchParams.get('approval') === 'pending');
@@ -17,11 +17,7 @@
 
 <div class="mx-auto max-w-sm pt-4 sm:pt-12">
 	<div class="mb-8 text-center">
-		<span
-			class="mx-auto mb-4 grid size-12 place-items-center rounded-2xl bg-primary text-primary-content shadow-lg shadow-primary/25"
-		>
-			<Icon name="wallet" class="size-6" />
-		</span>
+		<Logo class="mx-auto mb-4 size-14" />
 		<h1 class="text-2xl font-bold tracking-tight">Welcome back</h1>
 		<p class="mt-1 text-sm text-base-content/55">Sign in to keep your budget on track</p>
 	</div>
