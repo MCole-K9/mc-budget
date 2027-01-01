@@ -92,7 +92,7 @@
 						{#snippet meta()}
 							<a
 								href={resolve('/wallets/[id]', { id: tx.wallet })}
-								class="font-medium transition-colors hover:text-primary"
+								class="font-medium transition-colors hover:text-brand"
 							>
 								{tx.walletName}
 							</a>

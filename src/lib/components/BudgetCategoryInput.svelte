@@ -63,13 +63,13 @@
 				aria-label="Percentage"
 				class="text-right tabular-nums"
 			/>
-			<span class="text-base-content/50">%</span>
+			<span class="text-base-content/65">%</span>
 		</label>
 	{/if}
 	{#if onremove}
 		<button
 			type="button"
-			class="btn btn-square text-base-content/40 btn-ghost btn-sm hover:text-error"
+			class="btn btn-square text-base-content/65 btn-ghost btn-sm hover:text-error"
 			onclick={onremove}
 			aria-label="Remove category"
 		>

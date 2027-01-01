@@ -12,6 +12,7 @@
 	import Input from '#lib/components/Input.svelte';
 	import BudgetCategoryList from '#lib/components/BudgetCategoryList.svelte';
 	import { validateCategories } from '#lib/validation/budget.ts';
+	import { toast } from '@ui-sdk/svelte/toast';
 
 	const presets = $derived(await getPresets());
 
@@ -43,6 +44,7 @@
 			});
 			showCreate = false;
 			resetForm();
+			toast.success('Preset created');
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to create preset';
 		} finally {
@@ -53,6 +55,7 @@
 	async function handleDelete(id: string) {
 		try {
 			await deletePreset(id);
+			toast.success('Preset deleted');
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to delete preset';
 		}
@@ -92,7 +95,7 @@
 				<div>
 					<h2 class="text-lg font-semibold">{preset.name}</h2>
 					{#if preset.description}
-						<p class="mt-1 text-sm text-base-content/60">{preset.description}</p>
+						<p class="mt-1 text-sm text-base-content/65">{preset.description}</p>
 					{/if}
 				</div>
 				{#if isOwn}

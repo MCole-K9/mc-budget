@@ -67,7 +67,7 @@
 					<span class="truncate font-medium">{sourceWallet.name}</span>
 				</div>
 			</div>
-			<span class="grid size-10 place-items-center text-base-content/40">
+			<span class="grid size-10 place-items-center text-base-content/65">
 				<Icon name="arrow-right" class="size-4" />
 			</span>
 			<Select
@@ -84,6 +84,7 @@
 			placeholder="0.00"
 			min="0.01"
 			step="0.01"
+			inputmode="decimal"
 			required
 		/>
 

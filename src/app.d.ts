@@ -11,6 +11,8 @@ declare global {
 		// interface PageData {}
 		interface PageState {
 			presetId?: string;
+			/** Set when the add button opens a wallet, so the wallet page shows its add form */
+			addTransaction?: boolean;
 		}
 		// interface Platform {}
 	}

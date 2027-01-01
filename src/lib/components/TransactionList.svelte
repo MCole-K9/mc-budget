@@ -32,7 +32,7 @@
 
 <!-- Icon buttons in the row; with `labelled`, larger buttons with text for touch screens -->
 {#snippet actionButtons(transaction: Transaction, labelled: boolean)}
-	{const size = $derived(labelled ? 'btn-sm' : 'btn-square btn-xs text-base-content/50')}
+	{const size = $derived(labelled ? 'btn-sm' : 'btn-square btn-xs text-base-content/65')}
 	{#if transaction.receipt}
 		<a
 			href={resolve('/receipts/[id]', { id: transaction.id })}
@@ -94,7 +94,7 @@
 						</div>
 						{#if hasActions}
 							<button
-								class="btn -mr-2 btn-square text-base-content/50 btn-ghost btn-sm sm:hidden"
+								class="btn -mr-2 btn-square text-base-content/65 btn-ghost btn-sm sm:hidden"
 								onclick={() => (openActionsId = open ? null : transaction.id)}
 								aria-expanded={open}
 								aria-label="Transaction options"

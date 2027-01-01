@@ -105,9 +105,10 @@
 				labels: entries.map(([name]) => name),
 				datasets: [{
 					data: entries.map(([, v]) => v.spent),
-					backgroundColor: entries.map(([, v]) => v.color + 'cc'),
-					borderColor: entries.map(([, v]) => v.color),
-					borderWidth: 1,
+					backgroundColor: entries.map(([, v]) => v.color),
+					// A gap in the card's color, so neighbours stay apart whatever colors were picked
+					borderColor: '--color-base-100',
+					borderWidth: 2,
 					hoverOffset: 6
 				}]
 			};
@@ -147,17 +148,17 @@
 					{
 						label: 'Income',
 						data: months.map(m => getMonthValue(m, 'income')),
-						backgroundColor: '#22c55e66',
-						borderColor: '#22c55e',
-						borderWidth: 1,
+						backgroundColor: '--color-success',
+						maxBarThickness: 44,
+						categoryPercentage: 0.6,
 						borderRadius: 4
 					},
 					{
 						label: 'Expenses',
 						data: months.map(m => getMonthValue(m, 'expense')),
-						backgroundColor: '#ef444466',
-						borderColor: '#ef4444',
-						borderWidth: 1,
+						backgroundColor: '--color-error',
+						maxBarThickness: 44,
+						categoryPercentage: 0.6,
 						borderRadius: 4
 					}
 				]
@@ -336,13 +337,13 @@
 				<ol class="-mx-2 divide-y divide-base-300/60">
 					{#each report.topExpenses as tx, i (tx.id)}
 						<li class="flex items-center gap-3 px-2 py-2.5">
-							<span class="w-5 shrink-0 text-right text-xs font-semibold text-base-content/35 tabular-nums">
+							<span class="w-5 shrink-0 text-right text-xs font-semibold text-base-content/65 tabular-nums">
 								{i + 1}
 							</span>
 							<span class="size-2.5 shrink-0 rounded-full" style:background-color={tx.color}></span>
 							<div class="min-w-0 flex-1">
 								<p class="truncate text-sm font-medium">{tx.description || tx.category}</p>
-								<p class="truncate text-xs text-base-content/50">
+								<p class="truncate text-xs text-base-content/65">
 									{tx.category} · {tx.walletName} · {formatDate(tx.date)}
 								</p>
 							</div>

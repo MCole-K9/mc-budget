@@ -25,23 +25,23 @@
 
 <a
 	href={resolve('/wallets/[id]', { id: wallet.id })}
-	class="group flex h-full flex-col surface p-5 transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5"
+	class="group flex h-full flex-col surface p-5 transition-all hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-lg hover:shadow-base-content/5"
 >
 	<div class="flex items-start justify-between gap-3">
 		<div class="flex min-w-0 items-center gap-3">
-			<span class="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+			<span class="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
 				<Icon name="wallet" class="size-5" />
 			</span>
 			<div class="min-w-0">
 				<h3 class="truncate leading-tight font-semibold">{wallet.name}</h3>
-				<p class="mt-0.5 text-xs text-base-content/50">
+				<p class="mt-0.5 text-xs text-base-content/65">
 					{wallet.currency} · {wallet.budget_type === 'fixed' ? 'Fixed limits' : '% of income'}
 				</p>
 			</div>
 		</div>
 		<Icon
 			name="chevron-right"
-			class="mt-2.5 size-4 text-base-content/30 transition-transform group-hover:translate-x-0.5 group-hover:text-base-content/60"
+			class="mt-2.5 size-4 text-base-content/45 transition-transform group-hover:translate-x-0.5 group-hover:text-base-content/65"
 		/>
 	</div>
 
@@ -62,7 +62,7 @@
 		</div>
 		<div class="mt-3 flex flex-wrap gap-x-3 gap-y-1">
 			{#each wallet.categories as category (category.name)}
-				<span class="flex items-center gap-1.5 text-xs text-base-content/55">
+				<span class="flex items-center gap-1.5 text-xs text-base-content/65">
 					<span class="size-2 shrink-0 rounded-full" style:background-color={category.color}></span>
 					{category.name}
 				</span>

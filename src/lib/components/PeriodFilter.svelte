@@ -37,7 +37,10 @@
 <div class="space-y-3">
 	<div class="flex flex-wrap items-center gap-2">
 		<!-- Scrolls horizontally on narrow screens instead of wrapping onto several lines -->
-		<div class="-mx-1 max-w-full overflow-x-auto px-1 [scrollbar-width:none]">
+		<div
+			data-scroll-x
+			class="-mx-4 max-w-[calc(100%+2rem)] overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:max-w-full sm:px-0"
+		>
 			<SegmentedControl label="Period" options={periods} {value} onchange={onselect} />
 		</div>
 		{@render actions?.()}
@@ -55,7 +58,7 @@
 					value={startDate}
 					oninput={(e) => ondateschange({ startDate: e.currentTarget.value, endDate })}
 				/>
-				<span class="shrink-0 text-sm text-base-content/50">to</span>
+				<span class="shrink-0 text-sm text-base-content/65">to</span>
 				<input
 					type="date"
 					class="input input-sm min-w-0 flex-1"

@@ -110,7 +110,7 @@
 			<strong class="text-error">{formatCurrency(overage, wallet.currency)}</strong> over budget for
 			{periodText}.
 		</p>
-		<p class="mt-1 text-base-content/60">
+		<p class="mt-1 text-base-content/65">
 			{#if hasSource}
 				Where should the extra money come from? The cover is dated {formatShortDate(date)}, so it also
 				counts in other periods with that date.
@@ -158,7 +158,7 @@
 					<option value={b.name}>{optionLabel(b, sourceWallet.currency)}</option>
 				{/each}
 			</Select>
-			<p class="text-xs text-base-content/50">
+			<p class="text-xs text-base-content/65">
 				The money moves from {sourceWallet.name} into this wallet{sourceWallet.currency !== wallet.currency
 					? `, converted from ${sourceWallet.currency} at today's rate`
 					: ''}. It covers only {category} rather than counting as income.
@@ -179,6 +179,7 @@
 			label="Amount ({wallet.currency})"
 			min="0.01"
 			step="0.01"
+			inputmode="decimal"
 			required
 			bind:value={amount}
 		/>

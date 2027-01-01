@@ -25,7 +25,7 @@
 	}: Props = $props();
 
 	const toneClasses = {
-		neutral: { text: '', chip: 'bg-base-200 text-base-content/60' },
+		neutral: { text: '', chip: 'bg-base-200 text-base-content/65' },
 		success: { text: 'text-success', chip: 'bg-success/12 text-success' },
 		error: { text: 'text-error', chip: 'bg-error/12 text-error' }
 	} as const;
@@ -50,6 +50,6 @@
 		{value}
 	</p>
 	{#if caption}
-		<p class="mt-0.5 truncate text-xs text-base-content/50">{caption}</p>
+		<p class="mt-0.5 truncate text-xs text-base-content/65">{caption}</p>
 	{/if}
 </div>

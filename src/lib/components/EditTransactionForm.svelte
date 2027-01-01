@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { updateTransaction } from '#lib/transactions.remote.ts';
 	import type { Transaction, Wallet } from '#lib/types/budget.ts';
-	import Select from './Select.svelte';
+	import CategoryPicker from './CategoryPicker.svelte';
 	import Input from './Input.svelte';
 	import Button from './Button.svelte';
 	import Alert from './Alert.svelte';
@@ -26,10 +26,6 @@
 	let incomeSource = $state(untrack(() => !isInitiallyExpense ? transaction.category : ''));
 	let submitting = $state(false);
 	let error = $state('');
-
-	const categoryOptions = $derived(
-		wallet.categories.map((c) => ({ value: c.name, label: c.name }))
-	);
 
 	async function handleSubmit(e: SubmitEvent) {
 		e.preventDefault();
@@ -67,13 +63,7 @@
 	<ExpenseIncomeToggle bind:isExpense />
 
 	{#if isExpense}
-		<Select
-			label="Category"
-			name="category"
-			options={categoryOptions}
-			required
-			bind:value={selectedCategory}
-		/>
+		<CategoryPicker categories={wallet.categories} bind:value={selectedCategory} />
 	{:else}
 		<Input
 			type="text"
@@ -91,6 +81,7 @@
 		placeholder="0.00"
 		min="0.01"
 		step="0.01"
+		inputmode="decimal"
 		required
 		bind:value={amount}
 	/>
